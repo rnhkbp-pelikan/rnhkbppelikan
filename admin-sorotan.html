@@ -96,7 +96,7 @@ function slotHTML(s, i) {
         <div class="field"><label for="sr-judul-${i}">Judul</label><input class="input" id="sr-judul-${i}" data-f="judul" maxlength="70" placeholder="Contoh: Ibadah Natal Naposobulung" value="${esc(s.judul)}" autocomplete="off"></div>
         <div class="field"><label for="sr-label-${i}">Label</label><select class="select" id="sr-label-${i}" data-f="label"><option value="">(tanpa label)</option>${opsiLabel.map((l) => `<option${l === s.label ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       </div>
-      <div class="field"><label for="sr-desk-${i}">Keterangan singkat <span class="opt" data-v="cnt">${s.deskripsi.length}/200</span></label><textarea class="textarea" id="sr-desk-${i}" data-f="deskripsi" maxlength="200" style="min-height:84px" placeholder="Satu atau dua kalimat">${esc(s.deskripsi)}</textarea></div>
+      <div class="field"><label for="sr-desk-${i}">Keterangan <span class="opt" data-v="cnt">${s.deskripsi.length}/500</span></label><textarea class="textarea" id="sr-desk-${i}" data-f="deskripsi" maxlength="500" style="min-height:140px" placeholder="Satu atau dua kalimat">${esc(s.deskripsi)}</textarea></div>
       <div class="grid2">
         <div class="field"><label for="sr-tgl-${i}">Tanggal / waktu <span class="opt">(opsional)</span></label><input class="input" id="sr-tgl-${i}" data-f="tanggal" maxlength="30" placeholder="Contoh: 25 Des 2026, 17.00" value="${esc(s.tanggal)}" autocomplete="off"></div>
         <div class="field"><label for="sr-btn-${i}">Teks tombol <span class="opt">(opsional)</span></label><input class="input" id="sr-btn-${i}" data-f="teksTombol" maxlength="24" placeholder="Selengkapnya" value="${esc(s.teksTombol)}" autocomplete="off"></div>
@@ -121,7 +121,7 @@ $('slots').addEventListener('input', (e) => {
   const slot = e.target.closest('.kg-slot'), i = +slot.dataset.i;
   state[i][f] = e.target.value;
   if (f === 'judul') { slot.querySelector('[data-v="judul"]').textContent = e.target.value.trim() || 'Slot kosong'; slot.classList.toggle('empty', !e.target.value.trim()); }
-  if (f === 'deskripsi') slot.querySelector('[data-v="cnt"]').textContent = e.target.value.length + '/200';
+  if (f === 'deskripsi') slot.querySelector('[data-v="cnt"]').textContent = e.target.value.length + '/500';
   if (f === 'tautan') slot.querySelector('[data-v="urlerr"]').textContent = (e.target.value.trim() && !S.tautanAman(e.target.value)) ? 'Tautan tidak valid, harus diawali https:// atau nama halaman .html.' : '';
   ringkas(); setDirty(true);
 });

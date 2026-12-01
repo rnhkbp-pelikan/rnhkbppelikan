@@ -36,3 +36,7 @@
 @media (prefers-reduced-motion:reduce){.mz *,.mz{animation:none!important;transition:none!important}}
 html[data-tema="natal"] .mz-fab{background:linear-gradient(135deg,#c62828,#15803d)}
 html[data-tema="natal"] .mz-ctl .mz-main{background:linear-gradient(135deg,#c62828,#15803d)}
+
+/* Mode tanpa putus: halaman tujuan tampil di bingkai penuh layar, pemutar tetap di atasnya */
+html.mz-shell,html.mz-shell body{overflow:hidden}
+.mz-frame{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#fff;z-index:1040}

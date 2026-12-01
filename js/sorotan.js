@@ -22,7 +22,7 @@
     return {
       aktif: d.aktif !== false,
       items: items.filter(function (x) { return x && String(x.judul || '').trim(); }).slice(0, MAKS).map(function (x) {
-        return { label: String(x.label || '').trim().slice(0, 20), judul: String(x.judul).trim().slice(0, 70), deskripsi: String(x.deskripsi || '').trim().slice(0, 200),
+        return { label: String(x.label || '').trim().slice(0, 20), judul: String(x.judul).trim().slice(0, 70), deskripsi: String(x.deskripsi || '').trim().slice(0, 500),
           tanggal: String(x.tanggal || '').trim().slice(0, 30), foto: String(x.foto || ''), tautan: tautanAman(x.tautan), teksTombol: String(x.teksTombol || '').trim().slice(0, 24) };
       })
     };

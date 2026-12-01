@@ -18,7 +18,7 @@
 .sr-chip{display:inline-block;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;border-radius:999px;padding:4px 13px;font-size:.72rem;font-weight:600;letter-spacing:.3px}
 .sr-date{color:#64748b;font-size:.78rem;display:inline-flex;align-items:center;gap:6px}
 .sr-card h3{font-size:1.1rem;font-weight:600;color:#0f1f3d;margin:2px 0 0;line-height:1.35}
-.sr-card p{font-size:.88rem;color:#64748b;margin:0;line-height:1.65;flex:1}
+.sr-card p{font-size:.88rem;color:#64748b;margin:0;line-height:1.65;flex:1;white-space:pre-line;overflow-wrap:anywhere}
 .sr-btn{align-self:flex-start;margin-top:6px;display:inline-flex;align-items:center;gap:8px;color:var(--c1);font-weight:600;font-size:.86rem;text-decoration:none;border-bottom:2px solid transparent;transition:gap .2s,border-color .2s}
 .sr-btn:hover{gap:12px;border-color:var(--c2);color:var(--c1)}
 /* kartu pertama dibuat besar bila ada 3 sorotan atau lebih */

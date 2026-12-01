@@ -7,8 +7,12 @@
    Posisi lagu disimpan per tab, jadi berpindah halaman melanjutkan lagu yang sama. */
 (function () {
   if (window.MUSIK) return;
+  var FRAMED = false; try { FRAMED = window.self !== window.top; } catch (e) { FRAMED = true; }
+  if (FRAMED) return;                      // di dalam bingkai: pemutar milik halaman induk (lihat "Mode tanpa putus" di bawah)
+  var SKRIP = (document.currentScript && document.currentScript.src) || '';
+  var BASE = SKRIP ? SKRIP.replace(/js\/musik\.js.*$/, '') : (location.origin + location.pathname.replace(/[^\/]*$/, ''));
   var SS = 'mz_state_v1', LS = 'mz_pref_v1', HARI7 = 7 * 24 * 3600 * 1000;
-  var cfg = null, list = [], idx = 0, player = null, ready = false, wantPlay = true, gestureArmed = false, startedMuted = false;
+  var gestureFn = null, cfg = null, list = [], idx = 0, player = null, ready = false, wantPlay = true, gestureArmed = false, startedMuted = false;
   var el = {}, tick = null;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -103,11 +107,12 @@
     if (gestureArmed) return; gestureArmed = true;
     var evs = ['pointerup', 'touchend', 'keydown', 'click'];
     function go() {
-      evs.forEach(function (n) { document.removeEventListener(n, go, true); }); gestureArmed = false;
+      evs.forEach(function (n) { document.removeEventListener(n, go, true); }); gestureArmed = false; gestureFn = null;
       if (!player || !ready || userOff()) return;
       try { player.unMute(); player.setVolume(cfg.volume); startedMuted = false; player.playVideo(); } catch (e) {}
       el.Tip.hidden = true; setTimeout(ui, 300);
     }
+    gestureFn = go;
     evs.forEach(function (n) { document.addEventListener(n, go, true); });
   }
   function mulaiOtomatis() {
@@ -141,6 +146,71 @@
     lagu(pos + 1, false);
   }
 
+
+  /* ================= Mode tanpa putus =================
+     Situs ini berisi halaman-halaman terpisah, sehingga berpindah halaman biasanya memuat ulang dokumen dan menghentikan musik.
+     Agar musik tidak terputus, pemutar tetap hidup di halaman pertama yang dibuka, dan halaman tujuan (yang juga halaman biasa,
+     tetap bisa dibuka langsung & dibaca Google) ditampilkan di dalam bingkai penuh layar di atasnya. Alamat di browser, judul tab,
+     tombol kembali/maju, dan tautan yang dibagikan tetap mengikuti halaman yang sedang dibuka. Halaman admin/login dan situs lain
+     dibuka seperti biasa (musik berhenti saat keluar dari bagian publik). */
+  var PUB = /^(?:|index\.html|kepengurusan\.html|dokumentasi-publik\.html|detail-artikel-publik\.html|partitur\.html|lagu\.html|artikel\/[^\/]+\.html|lagu\/[^\/]+\.html)$/;
+  var frame = null, judulAsli = '';
+  function publik(u) {
+    if (u.origin !== location.origin || u.href.indexOf(BASE) !== 0) return false;
+    return PUB.test(u.href.slice(BASE.length).split('#')[0].split('?')[0]);
+  }
+  function lokasiBingkai() { try { return frame.contentWindow.location; } catch (e) { return location; } }
+  function pasangKlik(doc, dalam) {
+    doc.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
+      var tg = a.getAttribute('target'); if ((tg && tg !== '_self') || a.hasAttribute('download')) return;
+      if (/^\s*(javascript:|mailto:|tel:|sms:|whatsapp:)/i.test(a.getAttribute('href'))) return;
+      var u; try { u = new URL(a.href); } catch (x) { return; }
+      var cur = dalam ? lokasiBingkai() : location;
+      if (u.origin === location.origin && u.pathname === cur.pathname && u.search === cur.search && u.hash) return;   // lompat ke bagian di halaman yang sama
+      if (publik(u)) { e.preventDefault(); buka(u.href); }
+      else if (dalam) { e.preventDefault(); location.href = u.href; }                                                  // keluar dari bagian publik: buka biasa
+    }, true);
+  }
+  function onBingkaiMuat() {
+    var w, d, href;
+    try { w = frame.contentWindow; d = w.document; href = w.location.href; } catch (e) { return; }
+    if (!d || href === 'about:blank') return;
+    var u; try { u = new URL(href); } catch (e) { return; }
+    if (!publik(u)) { location.href = href; return; }          // halaman bingkai berpindah ke area non-publik lewat skrip
+    pasangKlik(d, true);
+    ['pointerup', 'touchend', 'keydown'].forEach(function (n) { d.addEventListener(n, function () { if (gestureFn) gestureFn(); }, true); });
+    if (d.title) document.title = d.title;
+    if (href !== location.href) { try { history.replaceState({ mz: href }, '', href); } catch (e) {} }
+  }
+  function buka(href) {
+    if (!frame) {
+      try { history.replaceState({ mz: 0 }, '', location.href); } catch (e) {}
+      judulAsli = document.title;
+      frame = document.createElement('iframe');
+      frame.id = 'mzFrame'; frame.className = 'mz-frame'; frame.title = 'Halaman situs';
+      frame.addEventListener('load', onBingkaiMuat);
+      frame.src = href;
+      document.documentElement.classList.add('mz-shell');
+      document.body.appendChild(frame);
+    } else { try { frame.contentWindow.location.replace(href); } catch (e) { frame.src = href; } }
+    try { history.pushState({ mz: href }, '', href); } catch (e) {}
+  }
+  function tutupBingkai() {
+    if (!frame) return;
+    frame.remove(); frame = null; document.documentElement.classList.remove('mz-shell'); if (judulAsli) document.title = judulAsli;
+  }
+  function aktifkanShell() {
+    pasangKlik(document, false);
+    window.addEventListener('popstate', function (e) {
+      var st = e.state;
+      if (st && st.mz) { if (!frame) { judulAsli = judulAsli || document.title; frame = document.createElement('iframe'); frame.id = 'mzFrame'; frame.className = 'mz-frame'; frame.title = 'Halaman situs'; frame.addEventListener('load', onBingkaiMuat); frame.src = st.mz; document.documentElement.classList.add('mz-shell'); document.body.appendChild(frame); } else { try { frame.contentWindow.location.replace(st.mz); } catch (x) { frame.src = st.mz; } } }
+      else tutupBingkai();
+    });
+  }
+  window.__mzUji = { publik: publik, buka: buka, pasangKlik: pasangKlik, bingkai: function () { return frame; } };
+
   function muatAPI(cb) {
     if (window.YT && window.YT.Player) return cb();
     var prev = window.onYouTubeIframeAPIReady;
@@ -152,6 +222,7 @@
     order = buatUrutan(list.length, c.acak);
     var s = sget(SS); pos = (s && s.key === list.length + (c.acak ? 'r' : 's') && typeof s.pos === 'number') ? Math.min(s.pos, order.length - 1) : 0;
     bangunUI();
+    aktifkanShell();
     muatAPI(function () {
       player = new YT.Player('mzYT', {
         width: 200, height: 113, videoId: list[order[pos]].id,
@@ -175,6 +246,22 @@
   }
   window.MUSIK = { mulai: mulai, gabung: gabung };
 
-  function auto() { try { if (window.firebase && firebase.apps && firebase.apps.length && firebase.firestore) mulai(firebase.firestore()); } catch (e) {} }
+  function nilai(v) {
+    if (!v) return undefined;
+    if ('booleanValue' in v) return v.booleanValue; if ('integerValue' in v) return Number(v.integerValue); if ('doubleValue' in v) return v.doubleValue;
+    if ('stringValue' in v) return v.stringValue;
+    if (v.arrayValue) return (v.arrayValue.values || []).map(nilai);
+    if (v.mapValue) { var o = {}, f = v.mapValue.fields || {}, k; for (k in f) o[k] = nilai(f[k]); return o; }
+  }
+  function mulaiREST() {          // halaman tanpa SDK Firebase (partitur): baca dokumen publik lewat REST
+    fetch('https://firestore.googleapis.com/v1/projects/rnhkbp-pelikan/databases/(default)/documents/pengurus/musik?key=AIzaSyCwQGsFPBIs_gk0Xc1hscpG-7n6M16gqWc')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (!j) return; var c = gabung(nilai({ mapValue: { fields: j.fields || {} } })); if (c.aktif) jalan(c); })
+      .catch(function (e) { console.warn('Musik tidak dimuat:', e && e.message); });
+  }
+  function auto() {
+    try { if (window.firebase && firebase.apps && firebase.apps.length && firebase.firestore) return mulai(firebase.firestore()); } catch (e) {}
+    mulaiREST();
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })();
