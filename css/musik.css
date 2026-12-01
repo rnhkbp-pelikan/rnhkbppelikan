@@ -40,3 +40,11 @@ html[data-tema="natal"] .mz-ctl .mz-main{background:linear-gradient(135deg,#c628
 /* Mode tanpa putus: halaman tujuan tampil di bingkai penuh layar, pemutar tetap di atasnya */
 html.mz-shell,html.mz-shell body{overflow:hidden}
 .mz-frame{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#fff;z-index:1040}
+
+/* gelembung petunjuk saat musik masih bisu (menunggu sentuhan pertama) */
+.mz-bubble{position:absolute;left:62px;bottom:6px;width:max-content;max-width:min(230px,calc(100vw - 96px));background:#fff;color:#1e3a8a;border:1px solid #dbe7ff;border-radius:14px;padding:8px 12px;font-size:.78rem;font-weight:500;line-height:1.4;box-shadow:0 14px 30px -16px rgba(15,31,61,.55);animation:mzIn .3s ease both,mzNudge 2.6s ease-in-out .6s infinite}
+.mz-bubble[hidden]{display:none}
+.mz-bubble::before{content:"";position:absolute;left:-6px;bottom:14px;width:10px;height:10px;background:#fff;border-left:1px solid #dbe7ff;border-bottom:1px solid #dbe7ff;transform:rotate(45deg)}
+@keyframes mzNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+html[data-tema="batak"] .mz-bubble{color:#6e0f12;border-color:#eadfce}
+@media (max-width:640px){.mz-bubble{left:58px}}

@@ -1,4 +1,4 @@
-/* Pengaturan tampilan situs: tema (Normal / Natal / Otomatis) + teks berjalan pengumuman.
+/* Pengaturan tampilan situs: tema (Normal / Natal / Batak / Otomatis) + teks berjalan pengumuman.
    Data: Firestore pengurus/pengaturan. Hasil terakhir disimpan di browser agar tema langsung
    tampil tanpa berkedip pada kunjungan berikutnya. */
 (function () {
@@ -10,6 +10,8 @@
     salju: true,
     lampu: true,
     ucapan: 'Selamat Hari Natal & Tahun Baru',
+    ornamen: true,
+    ucapanBatak: 'Horas! Selamat datang di R-NHKBP Pelikan',
     tickerAktif: true,
     tickerTeks: '🛠️ Website sedang diperbarui. Beberapa tampilan dan fitur mungkin berubah sementara. Terima kasih atas pengertiannya 🙏',
     tickerKecepatan: 'sedang',
@@ -23,12 +25,14 @@
       if (typeof dv === 'boolean') o[k] = typeof v === 'boolean' ? v : dv;
       else o[k] = (typeof v === 'string' && v.trim() !== '') ? v.trim() : dv;
     }
-    if (['normal', 'natal', 'auto'].indexOf(o.tema) < 0) o.tema = 'natal';
+    if (['normal', 'natal', 'batak', 'auto'].indexOf(o.tema) < 0) o.tema = 'natal';
     if (['lambat', 'sedang', 'cepat'].indexOf(o.tickerKecepatan) < 0) o.tickerKecepatan = 'sedang';
     return o;
   }
   function musimNatal(now) { var m = now.getMonth(), d = now.getDate(); return m === 11 || (m === 0 && d <= 6); }   // 1 Des - 6 Jan
   function natalAktif(c) { return c.tema === 'natal' || (c.tema === 'auto' && musimNatal(new Date())); }
+  function batakAktif(c) { return c.tema === 'batak'; }
+  function temaAktif(c) { return natalAktif(c) ? 'natal' : (batakAktif(c) ? 'batak' : ''); }
   function hash(s) { var h = 0, i; for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); }
   function baca() { try { var r = localStorage.getItem(KEY); return r ? gabung(JSON.parse(r)) : null; } catch (e) { return null; } }
   function simpan(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} }
@@ -40,7 +44,7 @@
   function span(t) { var s = document.createElement('span'); s.textContent = t; return s; }
   function bangunTicker(c, statik, natal) {
     var bar = document.createElement('div');
-    bar.className = 'tk-bar' + (statik ? ' static' : '') + (natal ? ' t-natal' : '');
+    bar.className = 'tk-bar' + (statik ? ' static' : '') + ((natal === true || natal === 'natal') ? ' t-natal' : '') + (natal === 'batak' ? ' t-batak' : '');
     if (!statik) bar.id = 'tkBar';
     bar.setAttribute('role', 'status');
     bar.innerHTML = '<span class="tk-badge">📢 Info</span>' +
@@ -87,21 +91,36 @@
     }
     document.body.appendChild(w);
   }
-  function dekorasi(natal, c) {
-    hapus('.natal-snow'); hapus('.natal-salam');
-    if (!natal) return;
-    if (c.salju) salju();
-    var host = document.querySelector('.hero-section .container, .dk-hero .container');
-    if (host) { var d = document.createElement('div'); d.className = 'natal-salam'; d.textContent = '🎄 ' + c.ucapan + ' ✨'; host.insertBefore(d, host.firstChild); }
+  // Ikon Rumah Bolon (rumah adat Batak): atap pelana melengkung, badan berhias belah ketupat, tiang dan tangga
+  var RUMAH_BOLON = '<svg viewBox="0 0 120 88" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0C20 29 42 35 60 35S100 29 120 0L118 23C102 41 78 47 60 47S18 41 2 23Z"/><path fill-rule="evenodd" d="M13 49H107L101 66H19ZM30 57l6-6l6 6l-6 6ZM54 57l6-6l6 6l-6 6ZM78 57l6-6l6 6l-6 6Z"/><path d="M9 66H111V70H9Z"/><path d="M21 70h5v18h-5ZM39 70h5v18h-5ZM76 70h5v18h-5ZM94 70h5v18h-5Z"/><path d="M56 70h8v3h-8ZM54 76h12v3h-12ZM52 82h16v3h-16Z"/></svg>';
+  function dekorasi(tema, c) {
+    hapus('.natal-snow'); hapus('.natal-salam'); hapus('.batak-salam'); hapus('.batak-rb'); hapus('.batak-band');
+    if (tema === 'natal') {
+      if (c.salju) salju();
+      var host = document.querySelector('.hero-section .container, .dk-hero .container');
+      if (host) { var d = document.createElement('div'); d.className = 'natal-salam'; d.textContent = '🎄 ' + c.ucapan + ' ✨'; host.insertBefore(d, host.firstChild); }
+    } else if (tema === 'batak') {
+      var hero = document.querySelector('.hero-section, .dk-hero'), hc = document.querySelector('.hero-section .container, .dk-hero .container');
+      if (hc) {
+        var b = document.createElement('div'); b.className = 'batak-salam';
+        var ic = document.createElement('span'); ic.className = 'bt-ic'; ic.innerHTML = RUMAH_BOLON;
+        var tx = document.createElement('span'); tx.textContent = c.ucapanBatak;
+        b.appendChild(ic); b.appendChild(tx); hc.insertBefore(b, hc.firstChild);
+      }
+      if (hero && c.ornamen) {
+        var w = document.createElement('div'); w.className = 'batak-rb'; w.setAttribute('aria-hidden', 'true'); w.innerHTML = RUMAH_BOLON; hero.appendChild(w);
+      }
+    }
   }
   var terkini = null, antre = false;
-  function gambar() { var c = terkini; dekorasi(natalAktif(c), c); pasangTicker(c); }
+  function gambar() { var c = terkini; dekorasi(temaAktif(c), c); pasangTicker(c); }
   function terapkan(c) {
-    var h = document.documentElement, natal = natalAktif(c);
+    var h = document.documentElement, tema = temaAktif(c);
     terkini = c;                                   // selalu pakai pengaturan paling baru
-    if (natal) h.setAttribute('data-tema', 'natal'); else h.removeAttribute('data-tema');
+    if (tema) h.setAttribute('data-tema', tema); else h.removeAttribute('data-tema');
     h.classList.toggle('no-salju', !c.salju);
     h.classList.toggle('no-lampu', !c.lampu);
+    h.classList.toggle('no-ornamen', !c.ornamen);
     if (document.body) gambar();
     else if (!antre) { antre = true; document.addEventListener('DOMContentLoaded', function () { antre = false; gambar(); }); }
   }
@@ -128,5 +147,5 @@
   if (!MANUAL) { var awal = baca(); if (awal) terapkan(awal); }   // pakai simpanan terakhir dulu agar tidak berkedip
 
   window.PENG = { DEFAULT: DEFAULT, gabung: gabung, muat: muat, mulai: mulai, terapkan: terapkan,
-    musimNatal: musimNatal, natalAktif: natalAktif, bangunTicker: bangunTicker, ukurTicker: ukurTicker };
+    musimNatal: musimNatal, natalAktif: natalAktif, batakAktif: batakAktif, temaAktif: temaAktif, RUMAH_BOLON: RUMAH_BOLON, bangunTicker: bangunTicker, ukurTicker: ukurTicker };
 })();

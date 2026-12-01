@@ -62,19 +62,21 @@
         '<div class="mz-tip" id="mzTip" hidden>Ketuk di mana saja untuk menyalakan suara</div>' +
       '</div>' +
       '<div class="mz-yt" aria-hidden="true"><div id="mzYT"></div></div>' +
+      '<div class="mz-bubble" id="mzBubble" role="status" hidden>🎵 Ketuk di mana saja untuk menyalakan musik</div>' +
       '<button type="button" class="mz-fab" id="mzFab" aria-label="Pemutar musik" aria-expanded="false"><i class="fas fa-music"></i><span class="mz-dot" id="mzDot" hidden></span></button>';
     document.body.appendChild(w);
-    ['Panel', 'Title', 'Prev', 'Play', 'Next', 'Mute', 'Vol', 'Tip', 'Fab', 'Dot', 'Widget'].forEach(function (k) { el[k] = document.getElementById('mz' + k); });
+    ['Panel', 'Title', 'Prev', 'Play', 'Next', 'Mute', 'Vol', 'Tip', 'Fab', 'Dot', 'Bubble', 'Widget'].forEach(function (k) { el[k] = document.getElementById('mz' + k); });
     el.Fab.addEventListener('click', function () {
       var open = el.Panel.hidden; el.Panel.hidden = !open; el.Fab.setAttribute('aria-expanded', String(open));
     });
     el.Play.addEventListener('click', function () { togglePlay(); });
     el.Next.addEventListener('click', function () { lagu(pos + 1, true); });
     el.Prev.addEventListener('click', function () { lagu(pos - 1, true); });
-    el.Mute.addEventListener('click', function () { if (!player) return; if (player.isMuted()) { player.unMute(); startedMuted = false; el.Tip.hidden = true; } else player.mute(); ui(); });
-    el.Vol.addEventListener('input', function () { if (!player) return; player.setVolume(+el.Vol.value); if (player.isMuted() && +el.Vol.value > 0) { player.unMute(); startedMuted = false; el.Tip.hidden = true; } ui(); });
+    el.Mute.addEventListener('click', function () { if (!player) return; if (player.isMuted()) { player.unMute(); startedMuted = false; petunjuk(false); } else player.mute(); ui(); });
+    el.Vol.addEventListener('input', function () { if (!player) return; player.setVolume(+el.Vol.value); if (player.isMuted() && +el.Vol.value > 0) { player.unMute(); startedMuted = false; petunjuk(false); } ui(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el.Panel.hidden) { el.Panel.hidden = true; el.Fab.setAttribute('aria-expanded', 'false'); } });
   }
+  function petunjuk(v) { if (el.Tip) el.Tip.hidden = !v; if (el.Bubble) el.Bubble.hidden = !v; }
   function ui() {
     if (!player || !ready) return;
     var st = -1, muted = false; try { st = player.getPlayerState(); muted = player.isMuted(); } catch (e) {}
@@ -100,7 +102,7 @@
     if (!player || !ready) return;
     var st = player.getPlayerState();
     if (st === 1 || st === 3) { player.pauseVideo(); wantPlay = false; setUserOff(true); }
-    else { wantPlay = true; setUserOff(false); if (player.isMuted() && startedMuted) { player.unMute(); startedMuted = false; el.Tip.hidden = true; } player.playVideo(); }
+    else { wantPlay = true; setUserOff(false); if (player.isMuted() && startedMuted) { player.unMute(); startedMuted = false; petunjuk(false); } player.playVideo(); }
     ui();
   }
   function pasangGestur() {
@@ -110,7 +112,7 @@
       evs.forEach(function (n) { document.removeEventListener(n, go, true); }); gestureArmed = false; gestureFn = null;
       if (!player || !ready || userOff()) return;
       try { player.unMute(); player.setVolume(cfg.volume); startedMuted = false; player.playVideo(); } catch (e) {}
-      el.Tip.hidden = true; setTimeout(ui, 300);
+      petunjuk(false); setTimeout(ui, 300);
     }
     gestureFn = go;
     evs.forEach(function (n) { document.addEventListener(n, go, true); });
@@ -122,23 +124,27 @@
     if (userOff()) { wantPlay = false; player.cueVideoById({ videoId: item.id, startSeconds: t }); ui(); return; }
     player.unMute();
     player.loadVideoById({ videoId: item.id, startSeconds: t });
-    // Kalau 2,5 dtk kemudian belum jalan (diblokir), ulangi dalam keadaan bisu lalu tunggu sentuhan pertama.
-    setTimeout(function () {
+    // Diblokir browser = tidak pernah mulai. Buffering (halaman berat / sinyal lambat) BUKAN blokir, jadi ditunggu lebih sabar.
+    var coba = 0;
+    setTimeout(function cek() {
       var st = -1; try { st = player.getPlayerState(); } catch (e) {}
-      if (st !== 1 && wantPlay) cobaBisu();
-    }, 2500);
+      if (!wantPlay || startedMuted || st === 1) return;
+      if (st === 3 && coba < 10) { coba++; return setTimeout(cek, 1000); }
+      if ((st === -1 || st === 5) && coba < 4) { coba++; return setTimeout(cek, 1000); }
+      cobaBisu();
+    }, 1500);
   }
   function cobaBisu() {
     try { player.mute(); player.playVideo(); } catch (e) {}
-    startedMuted = true; el.Tip.hidden = false; pasangGestur(); setTimeout(ui, 400);
+    startedMuted = true; petunjuk(true); pasangGestur(); setTimeout(ui, 400);
   }
 
   function onState(e) {
     var st = e.data;
     if (st === 0) lagu(pos + 1, false);                       // selesai -> lagu berikutnya
-    if (st === 1 && startedMuted) { el.Tip.hidden = false; pasangGestur(); }
+    if (st === 1 && startedMuted) { petunjuk(true); pasangGestur(); }
     if (st === 1 || st === 2 || st === 3) ui();
-    if (st === 1) { try { if (!player.isMuted()) { startedMuted = false; el.Tip.hidden = true; } } catch (x) {} }
+    if (st === 1) { try { if (!player.isMuted()) { startedMuted = false; petunjuk(false); } } catch (x) {} }
   }
   var gagal = 0;
   function onError() {                                         // video tidak bisa disematkan / dihapus -> lewati

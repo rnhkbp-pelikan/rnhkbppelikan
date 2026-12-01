@@ -85,3 +85,76 @@ html.no-salju .natal-snow{display:none}
   .natal-snow{display:none}
   .natal-salam,html[data-tema="natal"] .navbar::after,html[data-tema="natal"] .site-header::after{animation:none}
 }
+
+:root{--ulos:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='40'%20height='16'%20viewBox='0%200%2040%2016'%3E%3Crect%20width='40'%20height='16'%20fill='%238b1519'/%3E%3Crect%20width='40'%20height='2'%20fill='%231c1410'/%3E%3Crect%20y='14'%20width='40'%20height='2'%20fill='%231c1410'/%3E%3Crect%20y='2'%20width='40'%20height='1'%20fill='%23d4a62a'/%3E%3Crect%20y='13'%20width='40'%20height='1'%20fill='%23d4a62a'/%3E%3Cpath%20d='M0%208%20L10%203.5%20L20%208%20L10%2012.5Z%20M20%208%20L30%203.5%20L40%208%20L30%2012.5Z'%20fill='%23f6ecd4'/%3E%3Cpath%20d='M5%208%20L10%205.6%20L15%208%20L10%2010.4Z%20M25%208%20L30%205.6%20L35%208%20L30%2010.4Z'%20fill='%231c1410'/%3E%3Ccircle%20cx='10'%20cy='8'%20r='1.1'%20fill='%23d4a62a'/%3E%3Ccircle%20cx='30'%20cy='8'%20r='1.1'%20fill='%23d4a62a'/%3E%3C/svg%3E")}
+/* ============ Tema Batak ============
+   Warna ulos: merah, hitam, putih gading, dan emas. Motif: untaian ulos (belah ketupat), Rumah Bolon, dan pola gorga sederhana. */
+html[data-tema="batak"]{
+  --primary:#a4161a; --primary-light:#e9a9a3; --primary-soft:#fbe9e5; --primary-dark:#6e0f12;
+  --secondary:#1c1410; --accent:#d4a62a; --gold:#d4a62a;
+  --dark:#1c1410; --gray:#6b5d52; --gray-light:#eadfce; --bg-soft:#fbf6ec;
+  --primary-600:#8b1519; --bg:#fbf6ec; --ink:#1c1410; --text:#3a2e27; --muted:#6b5d52; --line:#eadfce;
+  --grad:linear-gradient(135deg,#a4161a 0%,#7a1014 100%);
+  --grad-hover:linear-gradient(135deg,#8b1519 0%,#5e0b0e 100%);
+  --hero:var(--ulos) repeat-x left bottom/auto 14px,url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='56'%20height='56'%20viewBox='0%200%2056%2056'%3E%3Cpath%20d='M28%206L50%2028L28%2050L6%2028Z'%20fill='none'%20stroke='%23d4a62a'%20stroke-opacity='.16'%20stroke-width='1.2'/%3E%3Cpath%20d='M28%2017L39%2028L28%2039L17%2028Z'%20fill='%23d4a62a'%20fill-opacity='.07'/%3E%3Ccircle%20cx='0'%20cy='0'%20r='2'%20fill='%23d4a62a'%20fill-opacity='.14'/%3E%3Ccircle%20cx='56'%20cy='0'%20r='2'%20fill='%23d4a62a'%20fill-opacity='.14'/%3E%3Ccircle%20cx='0'%20cy='56'%20r='2'%20fill='%23d4a62a'%20fill-opacity='.14'/%3E%3Ccircle%20cx='56'%20cy='56'%20r='2'%20fill='%23d4a62a'%20fill-opacity='.14'/%3E%3C/svg%3E") 0 0/56px 56px,radial-gradient(900px 420px at 88% -8%,rgba(212,166,42,.34),transparent 62%),radial-gradient(700px 420px at -5% 108%,rgba(164,22,26,.45),transparent 62%),linear-gradient(135deg,#140d0a 0%,#341010 42%,#8c1519 100%);
+  /* halaman Partitur */
+  --teal:#a4161a; --teal-dark:#6e0f12; --teal-soft:#fbe9e5; --mint:#fbf6ec; --sky:#f3e7d0; --coral:#d4a62a; --brass:#d4a62a;
+  --ink-soft:#6b5d52;
+}
+html[data-tema="batak"] .navbar{border-bottom-color:rgba(164,22,26,.18)}
+html[data-tema="batak"] .site-header{border-bottom-color:rgba(164,22,26,.2)}
+html[data-tema="batak"] .stat-card i,
+html[data-tema="batak"] .feature-icon{background:linear-gradient(135deg,#fbe9e5,#f3e7d0);color:#a4161a}
+html[data-tema="batak"] .feature-card:hover .feature-icon{background:var(--grad);color:#fff}
+html[data-tema="batak"] .section-title span,
+html[data-tema="batak"] .about-content h2 span{background:linear-gradient(90deg,#a4161a,#6e0f12);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+/* ikon Rumah Bolon di atas setiap judul bagian + garis tiga warna ulos */
+html[data-tema="batak"] .section-title::before{content:"";display:block;width:50px;height:36px;margin:0 auto 10px;background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2088'%20fill='%23a4161a'%3E%3Cpath%20d='M0%200C20%2029%2042%2035%2060%2035S100%2029%20120%200L118%2023C102%2041%2078%2047%2060%2047S18%2041%202%2023Z'/%3E%3Cpath%20fill-rule='evenodd'%20d='M13%2049H107L101%2066H19ZM30%2057l6%20-6l6%206l-6%206ZM54%2057l6%20-6l6%206l-6%206ZM78%2057l6%20-6l6%206l-6%206Z'/%3E%3Cpath%20d='M9%2066H111V70H9Z'/%3E%3Cpath%20d='M21%2070h5v18h-5ZM39%2070h5v18h-5ZM76%2070h5v18h-5ZM94%2070h5v18h-5Z'/%3E%3Cpath%20d='M56%2070h8v3h-8ZM54%2076h12v3h-12ZM52%2082h16v3h-16Z'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-tema="batak"] .section-title::after{width:84px;background:linear-gradient(90deg,#a4161a 0 34%,#1c1410 34% 67%,#d4a62a 67%)}
+html[data-tema="batak"] .footer,
+html[data-tema="batak"] .pub-footer{background:var(--ulos) repeat-x left top/auto 14px,#1c1410 radial-gradient(600px 220px at 85% 0,rgba(164,22,26,.5),transparent 70%);padding-top:calc(58px + 10px)}
+html[data-tema="batak"] .footer-contact i{color:#e0b84a}
+html[data-tema="batak"] .kt-wrap{background:linear-gradient(145deg,#140d0a 0%,#341010 55%,#8c1519 100%)}
+html[data-tema="batak"] .kt-item:hover .kt-go{color:#6e0f12}
+html[data-tema="batak"] .about-section{background:linear-gradient(180deg,#fff 0%,#fbf3e4 100%)}
+html[data-tema="batak"] .kgp-section{background:linear-gradient(180deg,#fbf0dc 0%,#fdf8ee 100%)}
+html[data-tema="batak"] .contact-section{background:linear-gradient(180deg,#fbf3e4 0%,#fff 100%)}
+html[data-tema="batak"] .sr-section{background:linear-gradient(180deg,#fff 0%,#fbf3e4 100%)}
+html[data-tema="batak"] .contact-form .form-control:focus{border-color:#a4161a;box-shadow:0 0 0 4px rgba(164,22,26,.14)}
+html[data-tema="batak"] .pg-badge{background:#fbe9e5;color:#8b1519}
+html[data-tema="batak"] .dk-pill:hover{border-color:#a4161a;color:#a4161a}
+html[data-tema="batak"] .dk-btn.ghost{color:#8b1519}
+html[data-tema="batak"] .dk-btn.ghost:hover{background:#fbe9e5}
+html[data-tema="batak"] .hero-section .btn-outline-light:hover{color:#6e0f12}
+html[data-tema="batak"] ::selection{background:#f3d9a0;color:#1c1410}
+
+/* untaian ulos di bawah menu atas */
+html[data-tema="batak"]:not(.no-ornamen) .navbar::after,
+html[data-tema="batak"]:not(.no-ornamen) .site-header::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;pointer-events:none;background:var(--ulos) repeat-x left top/auto 14px;box-shadow:0 6px 12px -8px rgba(28,20,16,.45)}
+
+/* teks berjalan */
+html[data-tema="batak"] .tk-bar,.tk-bar.t-batak{background:linear-gradient(90deg,#140d0a,#4a1212 55%,#8c1519);box-shadow:inset 0 -2px 0 #d4a62a,0 4px 14px -8px rgba(0,0,0,.55)}
+.tk-bar.static.t-batak{box-shadow:inset 0 -2px 0 #d4a62a}
+
+/* ucapan Horas di hero */
+.batak-salam{display:flex;width:max-content;max-width:100%;margin:0 auto 18px;align-items:center;gap:12px;padding:7px 20px 7px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(224,184,74,.8);color:#f7e7b8;font-weight:500;font-size:.9rem;backdrop-filter:blur(4px);animation:natalIn .6s ease both}
+.batak-salam .bt-ic{display:inline-flex;width:34px;color:#e0b84a;flex:none}
+.batak-salam .bt-ic svg{width:100%;height:auto;display:block}
+/* siluet Rumah Bolon di sudut hero */
+.batak-rb{position:absolute;right:max(16px,4%);bottom:22px;width:clamp(170px,27vw,360px);color:#d4a62a;opacity:.2;pointer-events:none;z-index:0}
+.batak-rb svg{width:100%;height:auto;display:block}
+html[data-tema="batak"] .hero-section>.container,html[data-tema="batak"] .dk-hero>.container{position:relative;z-index:1}
+
+/* pemutar musik & sorotan */
+html[data-tema="batak"] .mz-fab,html[data-tema="batak"] .mz-ctl .mz-main{background:linear-gradient(135deg,#a4161a,#6e0f12)}
+html[data-tema="batak"] .mz-fab{box-shadow:0 10px 26px -8px rgba(164,22,26,.7)}
+html[data-tema="batak"] .mz-panel{border-color:#eadfce}
+html[data-tema="batak"] .mz-eq i{background:linear-gradient(#d4a62a,#a4161a)}
+html[data-tema="batak"] .mz-ctl button{background:#fbe9e5;color:#8b1519}
+html[data-tema="batak"] .mz-ctl button:hover{background:#f5d4cd}
+@media (max-width:640px){.batak-rb{width:150px;bottom:16px}.batak-salam{font-size:.82rem;padding:6px 16px 6px 12px}.batak-salam .bt-ic{width:28px}}
+@media (prefers-reduced-motion:reduce){.batak-salam{animation:none}}
+
+/* pratinjau di halaman admin */
+.ulos-strip{height:14px;background:var(--ulos) repeat-x left top/auto 14px}
+.tema-prev.t-batak{background:var(--ulos) repeat-x left bottom/auto 12px,radial-gradient(120px 60px at 88% -8%,rgba(212,166,42,.4),transparent 62%),linear-gradient(135deg,#140d0a 0%,#341010 42%,#8c1519 100%)}

@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="css/admin.css">
   <link rel="stylesheet" href="css/pengaturan.css">
   <style>
-    .tema-opsi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .tema-opsi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .tema-card{position:relative;display:flex;flex-direction:column;gap:6px;border:2px solid var(--line);border-radius:16px;padding:12px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s}
     .tema-card:hover{border-color:#b9c8e8}
     .tema-card.on{border-color:var(--blue);box-shadow:0 0 0 4px #2563eb1f}
@@ -42,6 +42,7 @@
     .mock-hero{position:relative;margin:10px;border-radius:14px;padding:26px 16px 30px;text-align:center;color:#fff;overflow:hidden}
     .mock-hero h4{font-size:1.05rem;font-weight:800;margin:6px 0 12px}
     .mock-hero .cta{display:inline-block;background:linear-gradient(135deg,#fcd34d,#f59e0b);color:#3a2600;border-radius:999px;padding:6px 16px;font-weight:700;font-size:.78rem}
+    .mock-hero .rb .pv-ic{display:inline-block;width:22px;vertical-align:middle;margin-right:8px;color:#e0b84a}.mock-hero .rb .pv-ic svg{width:100%;height:auto;display:block}
     .mock-hero .rb{display:inline-block;border:1px solid rgba(245,197,66,.75);background:rgba(255,255,255,.14);color:#ffe9a8;border-radius:999px;padding:4px 12px;font-size:.74rem}
     .mock-hero .dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(3px 3px at 20px 24px,#fff,transparent 60%),radial-gradient(2px 2px at 90px 70px,#fff,transparent 60%),radial-gradient(4px 4px at 150px 30px,#fff,transparent 60%),radial-gradient(2px 2px at 210px 90px,#fff,transparent 60%),radial-gradient(3px 3px at 270px 44px,#fff,transparent 60%);background-size:300px 120px}
     .mock-lights{height:14px;margin:-4px 10px 0;background:radial-gradient(circle at 7px 7px,#ef4444 0 3.5px,transparent 4.5px) 0 0/56px 14px repeat-x,radial-gradient(circle at 7px 7px,#fbbf24 0 3.5px,transparent 4.5px) 14px 0/56px 14px repeat-x,radial-gradient(circle at 7px 7px,#22c55e 0 3.5px,transparent 4.5px) 28px 0/56px 14px repeat-x,radial-gradient(circle at 7px 7px,#60a5fa 0 3.5px,transparent 4.5px) 42px 0/56px 14px repeat-x}
@@ -57,7 +58,7 @@
 
     <div class="page-head">
       <h1>Tema &amp; Pengumuman</h1>
-      <p>Ganti tampilan situs antara tema asal dan Natal, serta atur teks berjalan berisi pemberitahuan. Berlaku untuk semua pengunjung setelah disimpan.</p>
+      <p>Ganti tampilan situs antara tema asal, Natal, dan Batak, serta atur teks berjalan berisi pemberitahuan. Berlaku untuk semua pengunjung setelah disimpan.</p>
     </div>
 
     <div class="overlay" id="overlay"><span class="spin"></span></div>
@@ -71,8 +72,14 @@
               <span class="tema-prev" style="background:linear-gradient(135deg,#0b1b3a 0%,#16348a 52%,#2563eb 100%)"></span><b>Normal</b><small>Tema asal: navy dan biru</small></label>
             <label class="tema-card"><input type="radio" name="tema" value="natal"><span class="cek"><i class="fas fa-check"></i></span>
               <span class="tema-prev" style="background:linear-gradient(135deg,#0d3b27 0%,#14532d 45%,#9b1c1c 100%)"></span><b>Natal 🎄</b><small>Merah, hijau, dan emas</small></label>
+            <label class="tema-card"><input type="radio" name="tema" value="batak"><span class="cek"><i class="fas fa-check"></i></span>
+              <span class="tema-prev t-batak"></span><b>Batak</b><small>Merah, hitam, dan emas dengan motif ulos &amp; Rumah Bolon</small></label>
             <label class="tema-card"><input type="radio" name="tema" value="auto"><span class="cek"><i class="fas fa-check"></i></span>
               <span class="tema-prev" style="background:linear-gradient(90deg,#16348a 0%,#2563eb 45%,#14532d 55%,#9b1c1c 100%)"></span><b>Otomatis</b><small>Natal tiap 1 Des – 6 Jan, selain itu Normal</small></label>
+          </div>
+          <div class="stack-16" style="margin-top:18px" id="batakOpsi">
+            <label class="sw"><input type="checkbox" id="ornamen"><span>Untaian ulos &amp; Rumah Bolon<small>Motif ulos di bawah menu atas, di dasar hero dan footer, serta siluet Rumah Bolon di hero</small></span></label>
+            <div class="field"><label for="ucapanBatak">Ucapan di bagian atas beranda</label><input class="input" id="ucapanBatak" maxlength="60" placeholder="Horas! Selamat datang di R-NHKBP Pelikan" autocomplete="off"></div>
           </div>
           <div class="stack-16" style="margin-top:18px" id="natalOpsi">
             <label class="sw"><input type="checkbox" id="salju"><span>Salju turun<small>Butiran salju halus di seluruh halaman</small></span></label>
@@ -142,6 +149,7 @@ function nilai() {
   return {
     tema: (document.querySelector('input[name="tema"]:checked') || {}).value || 'natal',
     salju: $('salju').checked, lampu: $('lampu').checked, ucapan: $('ucapan').value,
+    ornamen: $('ornamen').checked, ucapanBatak: $('ucapanBatak').value,
     tickerAktif: $('tickerAktif').checked, tickerTeks: $('tickerTeks').value,
     tickerKecepatan: $('tickerKecepatan').value, tickerBisaDitutup: $('tickerBisaDitutup').checked
   };
@@ -149,33 +157,41 @@ function nilai() {
 function isi(c) {
   document.querySelectorAll('input[name="tema"]').forEach((r) => { r.checked = r.value === c.tema; });
   $('salju').checked = c.salju; $('lampu').checked = c.lampu; $('ucapan').value = c.ucapan;
+  $('ornamen').checked = c.ornamen; $('ucapanBatak').value = c.ucapanBatak;
   $('tickerAktif').checked = c.tickerAktif; $('tickerTeks').value = c.tickerTeks;
   $('tickerKecepatan').value = c.tickerKecepatan; $('tickerBisaDitutup').checked = c.tickerBisaDitutup;
 }
 
 function preview() {
-  const c = P.gabung(nilai()), natal = P.natalAktif(c);
+  const c = P.gabung(nilai()), tema = P.temaAktif(c), natal = tema === 'natal', batak = tema === 'batak';
   document.querySelectorAll('.tema-card').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
   $('cnt').textContent = $('tickerTeks').value.length + '/220';
-  $('natalOpsi').style.display = c.tema === 'normal' ? 'none' : '';
+  $('natalOpsi').style.display = (c.tema === 'normal' || c.tema === 'batak') ? 'none' : '';
+  $('batakOpsi').style.display = c.tema === 'batak' ? '' : 'none';
 
   const hero = $('pvHero');
   hero.style.background = natal
     ? 'radial-gradient(300px 160px at 88% -8%,rgba(245,197,66,.4),transparent 62%),linear-gradient(135deg,#0d3b27 0%,#14532d 45%,#9b1c1c 100%)'
-    : 'radial-gradient(300px 160px at 88% -8%,rgba(129,140,248,.5),transparent 62%),linear-gradient(135deg,#0b1b3a 0%,#16348a 52%,#2563eb 100%)';
-  $('pvRb').style.display = natal ? '' : 'none';
-  $('pvRb').textContent = '🎄 ' + c.ucapan + ' ✨';
+    : batak
+      ? 'radial-gradient(300px 160px at 88% -8%,rgba(212,166,42,.4),transparent 62%),linear-gradient(135deg,#140d0a 0%,#341010 42%,#8c1519 100%)'
+      : 'radial-gradient(300px 160px at 88% -8%,rgba(129,140,248,.5),transparent 62%),linear-gradient(135deg,#0b1b3a 0%,#16348a 52%,#2563eb 100%)';
+  const rb = $('pvRb');
+  rb.style.display = (natal || batak) ? '' : 'none';
+  if (batak) { rb.innerHTML = '<span class="pv-ic">' + P.RUMAH_BOLON + '</span><span></span>'; rb.lastChild.textContent = c.ucapanBatak; }
+  else rb.textContent = '🎄 ' + c.ucapan + ' ✨';
   $('pvDots').style.display = natal && c.salju ? '' : 'none';
-  $('pvLights').style.display = natal && c.lampu ? '' : 'none';
+  const lights = $('pvLights');
+  lights.style.display = (natal && c.lampu) || (batak && c.ornamen) ? '' : 'none';
+  lights.style.background = batak ? 'var(--ulos) repeat-x left top/auto 14px' : '';
 
   const slot = $('pvTicker'); slot.innerHTML = '';
   if (c.tickerAktif && c.tickerTeks) {
-    const bar = P.bangunTicker(c, true, natal); slot.appendChild(bar); P.ukurTicker(bar, c);
+    const bar = P.bangunTicker(c, true, tema || false); slot.appendChild(bar); P.ukurTicker(bar, c);
     const x = bar.querySelector('.tk-x'); if (x) x.addEventListener('click', (e) => e.preventDefault());
   }
   $('pvInfo').textContent = c.tema === 'auto'
     ? (natal ? 'Mode otomatis: hari ini masuk musim Natal, jadi tema Natal tampil.' : 'Mode otomatis: saat ini di luar 1 Des – 6 Jan, jadi tema Normal tampil.')
-    : (natal ? 'Tema Natal aktif untuk semua pengunjung.' : 'Tema Normal (asal) aktif untuk semua pengunjung.');
+    : (natal ? 'Tema Natal aktif untuk semua pengunjung.' : batak ? 'Tema Batak aktif untuk semua pengunjung.' : 'Tema Normal (asal) aktif untuk semua pengunjung.');
 }
 document.querySelectorAll('.split input, .split textarea, .split select').forEach((el) => {
   el.addEventListener('input', () => { preview(); setDirty(true); });
@@ -201,7 +217,7 @@ async function simpan() {
   if (v.tickerAktif && !v.tickerTeks.trim()) { toast('Isi teks pemberitahuan atau matikan teks berjalan.', 'warn'); $('tickerTeks').focus(); return; }
   const btn = $('btnSimpan'); btn.disabled = true; $('overlay').classList.add('show');
   try {
-    await DOC.set({ tema: v.tema, salju: v.salju, lampu: v.lampu, ucapan: v.ucapan.trim(), tickerAktif: v.tickerAktif, tickerTeks: v.tickerTeks.trim(),
+    await DOC.set({ tema: v.tema, salju: v.salju, lampu: v.lampu, ucapan: v.ucapan.trim(), ornamen: v.ornamen, ucapanBatak: v.ucapanBatak.trim(), tickerAktif: v.tickerAktif, tickerTeks: v.tickerTeks.trim(),
       tickerKecepatan: v.tickerKecepatan, tickerBisaDitutup: v.tickerBisaDitutup,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : '' }, { merge: true });
     setDirty(false); toast('Pengaturan disimpan. Pengunjung akan melihatnya saat memuat ulang halaman.', 'success');
