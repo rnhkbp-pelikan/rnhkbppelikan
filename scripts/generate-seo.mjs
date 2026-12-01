@@ -11,6 +11,25 @@ const ROOT = process.env.SEO_ROOT || path.resolve(path.dirname(fileURLToPath(imp
 const MOCK = process.env.SEO_MOCK || '';
 const OFFLINE = process.env.SEO_OFFLINE === '1';
 
+// ---------- pengaman: jangan memproses / menyimpan berkas yang masih berisi sisa konflik git ----------
+{
+  const rusak = [];
+  const periksa = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['.git', 'node_modules'].includes(e.name)) continue;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) { periksa(full); continue; }
+      if (!/\.(html|js|mjs|css|xml|json|ya?ml|md|sql)$/i.test(e.name)) continue;
+      if (/^(<{7} |>{7} )/m.test(fs.readFileSync(full, 'utf8'))) rusak.push(path.relative(ROOT, full));
+    }
+  };
+  periksa(ROOT);
+  if (rusak.length) {
+    console.error('::error::Ada sisa konflik git (<<<<<<< / >>>>>>>) di: ' + rusak.join(', ') + '. Selesaikan dulu, lalu jalankan ulang. Tidak ada yang diubah.');
+    process.exit(1);
+  }
+}
+
 // kunci ini memang publik (sama dengan yang dipakai di kode situs)
 const FIREBASE = { projectId: 'rnhkbp-pelikan', apiKey: 'AIzaSyCwQGsFPBIs_gk0Xc1hscpG-7n6M16gqWc' };
 const SUPABASE = { url: 'https://didowuqjuxipzfqdngnq.supabase.co', key: 'sb_publishable_dpLZqudFvFqxtTO8UNjNEg_M9e93YpW' };

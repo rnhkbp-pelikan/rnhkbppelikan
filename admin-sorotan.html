@@ -33,6 +33,8 @@
       <p>Pilih pengumuman, acara, atau kabar penting yang ditonjolkan di beranda. Tersedia 6 slot. Slot yang judulnya dikosongkan tidak ditampilkan. Kartu pertama tampil paling besar.</p>
     </div>
 
+    <div class="hint" id="cekPublik" hidden style="margin-bottom:16px"></div>
+
     <div class="overlay" id="overlay"><span class="spin"></span></div>
 
     <div class="kg-sum">
@@ -56,13 +58,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-<<<<<<< HEAD
-<script src="js/admin-common.js"></script>
-<script src="js/sorotan.js?v=20261201"></script>
-=======
 <script src="js/admin-common.js?v=20261202"></script>
 <script src="js/sorotan.js?v=20261202"></script>
->>>>>>> 122e011 (Update website RNHKBP Pelikan)
 <script>
 const { db, esc, toast, confirmBox, requireAuth, auth } = AdminApp;
 const $ = (id) => document.getElementById(id);
@@ -162,6 +159,18 @@ function explain(err) {
   if (err && err.code === 'permission-denied') return 'Firestore menolak penyimpanan. Izinkan admin menulis ke dokumen pengurus/sorotan di Firebase → Firestore → Rules (lihat FIRESTORE-RULES.md).';
   return 'Gagal: ' + (err && err.message ? err.message : err);
 }
+/* Cek: apakah pengunjung (tanpa login) benar-benar bisa membaca dokumen ini? Aturan Firestore yang belum cocok = fitur tidak tampil di situs. */
+async function cekPublik() {
+  const box = $('cekPublik'); if (!box) return;
+  try {
+    const r = await fetch('https://firestore.googleapis.com/v1/projects/rnhkbp-pelikan/databases/(default)/documents/pengurus/sorotan?key=AIzaSyCwQGsFPBIs_gk0Xc1hscpG-7n6M16gqWc');
+    if (r.ok) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = r.status === 403
+      ? '<b>Pengunjung belum bisa membaca data ini.</b> Aturan Firestore menolak akses tanpa login ke <code>pengurus/sorotan</code>, jadi bagian Sorotan tidak akan tampil di situs. Buka <b>Firebase Console → Firestore Database → Rules</b>, tambahkan aturan baca publik untuk dokumen itu (contohnya ada di <code>FIRESTORE-RULES.md</code>), lalu <b>Publish</b>.'
+      : r.status === 404 ? 'Belum ada data tersimpan. Isi lalu tekan Simpan; setelah itu pengecekan ini diulang otomatis.' : 'Tidak bisa memeriksa akses pengunjung (HTTP ' + r.status + ').';
+  } catch (e) { box.hidden = true; }
+}
 async function muat() {
   $('overlay').classList.add('show');
   try {
@@ -171,7 +180,7 @@ async function muat() {
     setDirty(false);
     $('saveState').textContent = snap.exists ? 'Data terbaru sudah dimuat.' : 'Belum ada sorotan. Isi slot lalu tekan Simpan semua.';
   } catch (err) { state = isi([]); toast(explain(err), 'error'); }
-  render(); $('overlay').classList.remove('show');
+  render(); $('overlay').classList.remove('show'); cekPublik();
 }
 async function unggah(file) {
   const fd = new FormData(); fd.append('file', file); fd.append('upload_preset', PRESET);
@@ -193,7 +202,7 @@ async function simpan() {
     }
     await DOC.set({ aktif: $('aktif').checked, items, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : '' }, { merge: true });
     state = isi(items); render(); setDirty(false);
-    toast(`${items.length} sorotan disimpan.`, 'success');
+    toast(`${items.length} sorotan disimpan.`, 'success'); cekPublik();
   } catch (err) { toast(explain(err), 'error'); }
   btn.disabled = false; $('overlay').classList.remove('show');
 }
@@ -202,7 +211,7 @@ window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault()
 
 requireAuth(muat);
 </script>
-<script src="js/musik.js?v=20261202"></script>
+<script src="js/musik.js?v=20261203"></script>
 <script src="js/pwa-init.js"></script>
 </body>
 </html>

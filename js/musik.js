@@ -157,15 +157,9 @@
      Situs ini berisi halaman-halaman terpisah, sehingga berpindah halaman biasanya memuat ulang dokumen dan menghentikan musik.
      Agar musik tidak terputus, pemutar tetap hidup di halaman pertama yang dibuka, dan halaman tujuan (yang juga halaman biasa,
      tetap bisa dibuka langsung & dibaca Google) ditampilkan di dalam bingkai penuh layar di atasnya. Alamat di browser, judul tab,
-<<<<<<< HEAD
-     tombol kembali/maju, dan tautan yang dibagikan tetap mengikuti halaman yang sedang dibuka. Halaman admin/login dan situs lain
-     dibuka seperti biasa (musik berhenti saat keluar dari bagian publik). */
-  var PUB = /^(?:|index\.html|kepengurusan\.html|dokumentasi-publik\.html|detail-artikel-publik\.html|partitur\.html|lagu\.html|artikel\/[^\/]+\.html|lagu\/[^\/]+\.html)$/;
-=======
      tombol kembali/maju, dan tautan yang dibagikan tetap mengikuti halaman yang sedang dibuka. Berlaku untuk SEMUA halaman situs, termasuk admin dan login.
      Musik baru berhenti bila pengunjung membuka tab baru, memuat ulang, atau pindah ke situs lain. */
   var PUB = /^(?:|[\w\-.\/]+\.html)$/;            // semua halaman HTML di situs ini (publik, admin, login); berkas lain & situs luar dibuka biasa
->>>>>>> 122e011 (Update website RNHKBP Pelikan)
   var frame = null, judulAsli = '';
   function publik(u) {
     if (u.origin !== location.origin || u.href.indexOf(BASE) !== 0) return false;
@@ -182,11 +176,6 @@
       var cur = dalam ? lokasiBingkai() : location;
       if (u.origin === location.origin && u.pathname === cur.pathname && u.search === cur.search && u.hash) return;   // lompat ke bagian di halaman yang sama
       if (publik(u)) { e.preventDefault(); buka(u.href); }
-<<<<<<< HEAD
-      else if (dalam) { e.preventDefault(); location.href = u.href; }                                                  // keluar dari bagian publik: buka biasa
-    }, true);
-  }
-=======
       else if (dalam && u.origin !== location.origin && !/^_/.test(tg || '')) { e.preventDefault(); location.href = u.href; }   // situs luar tanpa target: buka di jendela utama
     else if (dalam && u.origin === location.origin) { e.preventDefault(); location.href = u.href; }                           // berkas lain di situs ini (PDF, dll.)
     }, true);
@@ -203,21 +192,15 @@
     if (left) el.Widget.style.setProperty('--mz-left', left + 'px'); else el.Widget.style.removeProperty('--mz-left');
     if (lift) el.Widget.style.setProperty('--mz-lift', lift + 'px'); else el.Widget.style.removeProperty('--mz-lift');
   }
->>>>>>> 122e011 (Update website RNHKBP Pelikan)
   function onBingkaiMuat() {
     var w, d, href;
     try { w = frame.contentWindow; d = w.document; href = w.location.href; } catch (e) { return; }
     if (!d || href === 'about:blank') return;
     var u; try { u = new URL(href); } catch (e) { return; }
-<<<<<<< HEAD
-    if (!publik(u)) { location.href = href; return; }          // halaman bingkai berpindah ke area non-publik lewat skrip
-    pasangKlik(d, true);
-=======
     if (!publik(u)) { location.href = href; return; }          // bingkai diarahkan ke berkas non-HTML / situs luar lewat skrip
     pasangKlik(d, true);
     sesuaikan(d, w); setTimeout(function () { sesuaikan(d, w); }, 700);
     try { w.addEventListener('resize', function () { sesuaikan(d, w); }); } catch (e) {}
->>>>>>> 122e011 (Update website RNHKBP Pelikan)
     ['pointerup', 'touchend', 'keydown'].forEach(function (n) { d.addEventListener(n, function () { if (gestureFn) gestureFn(); }, true); });
     if (d.title) document.title = d.title;
     if (href !== location.href) { try { history.replaceState({ mz: href }, '', href); } catch (e) {} }
@@ -228,10 +211,7 @@
       judulAsli = document.title;
       frame = document.createElement('iframe');
       frame.id = 'mzFrame'; frame.className = 'mz-frame'; frame.title = 'Halaman situs';
-<<<<<<< HEAD
-=======
       frame.setAttribute('allow', 'camera; microphone; geolocation; fullscreen; clipboard-write; clipboard-read; autoplay');
->>>>>>> 122e011 (Update website RNHKBP Pelikan)
       frame.addEventListener('load', onBingkaiMuat);
       frame.src = href;
       document.documentElement.classList.add('mz-shell');
@@ -247,19 +227,11 @@
     pasangKlik(document, false);
     window.addEventListener('popstate', function (e) {
       var st = e.state;
-<<<<<<< HEAD
-      if (st && st.mz) { if (!frame) { judulAsli = judulAsli || document.title; frame = document.createElement('iframe'); frame.id = 'mzFrame'; frame.className = 'mz-frame'; frame.title = 'Halaman situs'; frame.addEventListener('load', onBingkaiMuat); frame.src = st.mz; document.documentElement.classList.add('mz-shell'); document.body.appendChild(frame); } else { try { frame.contentWindow.location.replace(st.mz); } catch (x) { frame.src = st.mz; } } }
-      else tutupBingkai();
-    });
-  }
-  window.__mzUji = { publik: publik, buka: buka, pasangKlik: pasangKlik, bingkai: function () { return frame; } };
-=======
       if (st && st.mz) { if (!frame) { judulAsli = judulAsli || document.title; frame = document.createElement('iframe'); frame.id = 'mzFrame'; frame.className = 'mz-frame'; frame.title = 'Halaman situs'; frame.setAttribute('allow', 'camera; microphone; geolocation; fullscreen; clipboard-write; clipboard-read; autoplay'); frame.addEventListener('load', onBingkaiMuat); frame.src = st.mz; document.documentElement.classList.add('mz-shell'); document.body.appendChild(frame); } else { try { frame.contentWindow.location.replace(st.mz); } catch (x) { frame.src = st.mz; } } }
       else tutupBingkai();
     });
   }
   window.__mzUji = { sesuaikan: sesuaikan, publik: publik, buka: buka, pasangKlik: pasangKlik, bingkai: function () { return frame; } };
->>>>>>> 122e011 (Update website RNHKBP Pelikan)
 
   function muatAPI(cb) {
     if (window.YT && window.YT.Player) return cb();
@@ -271,11 +243,9 @@
     cfg = c; list = c.items;
     order = buatUrutan(list.length, c.acak);
     var s = sget(SS); pos = (s && s.key === list.length + (c.acak ? 'r' : 's') && typeof s.pos === 'number') ? Math.min(s.pos, order.length - 1) : 0;
+    console.info('[musik] aktif: ' + list.length + ' lagu');
     bangunUI();
-<<<<<<< HEAD
-=======
     sesuaikan(document, window); setTimeout(function () { sesuaikan(document, window); }, 700);
->>>>>>> 122e011 (Update website RNHKBP Pelikan)
     aktifkanShell();
     muatAPI(function () {
       player = new YT.Player('mzYT', {
@@ -292,11 +262,19 @@
     });
   }
 
+  // Penjelasan di konsol browser (F12) kalau musik tidak diputar, supaya penyebabnya mudah dicari
+  function alasan(ada, d) {
+    if (!ada) return 'dokumen pengurus/musik belum ada. Buka Admin → Musik Latar, tambahkan lagu, nyalakan "Putar musik otomatis", lalu Simpan.';
+    d = d || {};
+    if (d.aktif !== true) return 'saklar "Putar musik otomatis" di Admin → Musik Latar belum menyala.';
+    if (!gabung(d).items.length) return 'daftar lagu kosong atau link YouTube tidak valid.';
+    return '';
+  }
   function mulai(db) {
     if (!db) return;
     Promise.resolve().then(function () { return db.collection('pengurus').doc('musik').get(); })
-      .then(function (s) { var c = gabung(s.exists ? s.data() : {}); if (c.aktif) jalan(c); })
-      .catch(function (e) { console.warn('Musik tidak dimuat:', e && e.message); });
+      .then(function (s) { var c = gabung(s.exists ? s.data() : {}); if (c.aktif) jalan(c); else console.info('[musik] tidak diputar: ' + alasan(s.exists, s.exists ? s.data() : null)); })
+      .catch(function (e) { console.warn('[musik] gagal membaca pengaturan' + (e && e.code === 'permission-denied' ? ': aturan Firestore menolak pengunjung membaca pengurus/musik (lihat FIRESTORE-RULES.md)' : '') + ' —', e && e.message); });
   }
   function jeda() { try { if (player && ready) player.pauseVideo(); } catch (e) {} }
   function lanjut() { try { if (player && ready && wantPlay && !userOff()) player.playVideo(); } catch (e) {} }
@@ -311,9 +289,9 @@
   }
   function mulaiREST() {          // halaman tanpa SDK Firebase (partitur): baca dokumen publik lewat REST
     fetch('https://firestore.googleapis.com/v1/projects/rnhkbp-pelikan/databases/(default)/documents/pengurus/musik?key=AIzaSyCwQGsFPBIs_gk0Xc1hscpG-7n6M16gqWc')
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (!j) return; var c = gabung(nilai({ mapValue: { fields: j.fields || {} } })); if (c.aktif) jalan(c); })
-      .catch(function (e) { console.warn('Musik tidak dimuat:', e && e.message); });
+      .then(function (r) { if (!r.ok) { console.warn('[musik] gagal membaca pengaturan (HTTP ' + r.status + ')' + (r.status === 403 ? ': aturan Firestore menolak pengunjung membaca pengurus/musik (lihat FIRESTORE-RULES.md)' : r.status === 404 ? ': ' + alasan(false) : '')); return null; } return r.json(); })
+      .then(function (j) { if (!j) return; var d = nilai({ mapValue: { fields: j.fields || {} } }), c = gabung(d); if (c.aktif) jalan(c); else console.info('[musik] tidak diputar: ' + alasan(true, d)); })
+      .catch(function (e) { console.warn('[musik] gagal membaca pengaturan —', e && e.message); });
   }
   function auto() {
     try { if (window.firebase && firebase.apps && firebase.apps.length && firebase.firestore) return mulai(firebase.firestore()); } catch (e) {}
