@@ -19,6 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/musik.css?v=20261202">
 </head>
 <body data-active="musik" data-title="Musik Latar">
 <div class="shell" id="shell">
@@ -64,7 +65,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-<script src="js/admin-common.js"></script>
+<script src="js/admin-common.js?v=20261202"></script>
 <script>
 const { db, esc, toast, confirmBox, requireAuth, auth } = AdminApp;
 const $ = (id) => document.getElementById(id);
@@ -161,7 +162,11 @@ $('list').addEventListener('input', (e) => {
 $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const i = +b.closest('.mz-item').dataset.i, act = b.dataset.act;
-  if (act === 'tes') { items[i].tes = !items[i].tes; render(); }
+  if (act === 'tes') {
+    items[i].tes = !items[i].tes; render();
+    // musik latar situs dijeda selama pratinjau supaya tidak bertabrakan, dilanjutkan saat pratinjau ditutup
+    try { const M = (window.top || window).MUSIK; if (M) { items.some((x) => x.tes) ? M.jeda() : M.lanjut(); } } catch (e) {}
+  }
   else if (act === 'up' || act === 'down') { const j = act === 'up' ? i - 1 : i + 1; if (j < 0 || j >= items.length) return; [items[i], items[j]] = [items[j], items[i]]; render(); setDirty(true); }
   else if (act === 'rm') {
     if ((items[i].id || items[i].judul) && !(await confirmBox({ title: 'Hapus lagu ini?', text: items[i].judul || items[i].url, ok: 'Hapus', danger: true }))) return;
@@ -214,6 +219,7 @@ $('btnSimpan').addEventListener('click', simpan);
 window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 requireAuth(muat);
 </script>
+<script src="js/musik.js?v=20261202"></script>
 <script src="js/pwa-init.js"></script>
 </body>
 </html>

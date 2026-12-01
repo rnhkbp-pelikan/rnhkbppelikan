@@ -19,6 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/musik.css?v=20261202">
 </head>
 <body data-active="sorotan" data-title="Sorotan">
 <div class="shell" id="shell">
@@ -55,8 +56,13 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<<<<<<< HEAD
 <script src="js/admin-common.js"></script>
 <script src="js/sorotan.js?v=20261201"></script>
+=======
+<script src="js/admin-common.js?v=20261202"></script>
+<script src="js/sorotan.js?v=20261202"></script>
+>>>>>>> 122e011 (Update website RNHKBP Pelikan)
 <script>
 const { db, esc, toast, confirmBox, requireAuth, auth } = AdminApp;
 const $ = (id) => document.getElementById(id);
@@ -196,6 +202,7 @@ window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault()
 
 requireAuth(muat);
 </script>
+<script src="js/musik.js?v=20261202"></script>
 <script src="js/pwa-init.js"></script>
 </body>
 </html>

@@ -130,7 +130,7 @@
   /* Wajib login; kalau belum, kembali ke login.html */
   function requireAuth(cb) {
     auth.onAuthStateChanged((user) => {
-      if (!user) { location.href = 'login.html'; return; }
+      if (!user) { if (document.documentElement.classList.contains('mz-shell')) return; location.href = 'login.html'; return; }
       const em = document.getElementById('adminEmail'); if (em) em.textContent = user.email || '';
       const av = document.getElementById('avatar'); if (av) av.textContent = (user.email || 'A').charAt(0).toUpperCase();
       if (cb) cb(user);

@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <link rel="stylesheet" href="css/admin.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="css/musik.css?v=20261202">
 </head>
 <body>
 <div class="shell" id="shell">
@@ -213,7 +214,7 @@ $('scrim').addEventListener('click', () => shell.classList.remove('open'));
 
 /* ---------- Login ---------- */
 auth.onAuthStateChanged(user => {
-  if (!user) { window.location.href = "login.html"; return; }
+  if (!user) { if (document.documentElement.classList.contains('mz-shell')) return; window.location.href = "login.html"; return; }
   $('adminEmail').textContent = user.email;
   $('avatar').textContent = (user.email || 'A').charAt(0).toUpperCase();
   loadData();
@@ -318,6 +319,7 @@ async function loadData() {
 }
 </script>
 
+<script src="js/musik.js?v=20261202"></script>
 <script src="js/pwa-init.js"></script>
 </body>
 </html>

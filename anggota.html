@@ -21,6 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/musik.css?v=20261202">
 </head>
 <body>
 
@@ -97,7 +98,7 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
 firebase.auth().onAuthStateChanged(user=>{
-  if(!user){
+  if(!user && !document.documentElement.classList.contains('mz-shell')){
     window.location.href="login.html";
   }
 });
@@ -166,6 +167,7 @@ function hapus(id){
 }
 </script>
 
+<script src="js/musik.js?v=20261202"></script>
 <script src="js/pwa-init.js"></script>
 </body>
 </html>

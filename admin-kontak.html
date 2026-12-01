@@ -33,6 +33,7 @@
     .copyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
     .reply-demo{margin-top:6px}
   </style>
+  <link rel="stylesheet" href="css/musik.css?v=20261202">
 </head>
 <body data-active="kontak" data-title="Info Kontak">
 <div class="shell" id="shell">
@@ -134,7 +135,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-<script src="js/admin-common.js"></script>
+<script src="js/admin-common.js?v=20261202"></script>
 <script src="js/kontak-data.js"></script>
 <script>
 const { db, esc, toast, confirmBox, requireAuth, auth } = AdminApp;
@@ -224,6 +225,7 @@ window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault()
 
 requireAuth(muat);
 </script>
+<script src="js/musik.js?v=20261202"></script>
 <script src="js/pwa-init.js"></script>
 </body>
 </html>

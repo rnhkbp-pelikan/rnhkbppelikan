@@ -104,6 +104,7 @@
       padding: 12px 20px;
     }
   </style>
+  <link rel="stylesheet" href="css/musik.css?v=20261202">
 </head>
 <body>
   <div class="container">
@@ -183,7 +184,7 @@
 
     // Cek apakah sudah login
     auth.onAuthStateChanged(user => {
-      if (user) {
+      if (user && !document.documentElement.classList.contains('mz-shell')) {
         window.location.href = "dashboard.html";
       }
     });
@@ -251,6 +252,7 @@
       this.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
     });
   </script>
+<script src="js/musik.js?v=20261202"></script>
 <script src="js/pwa-init.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* Pemutar musik latar (kiri bawah) */
-.mz{position:fixed;left:16px;bottom:16px;z-index:1070;font-family:'Poppins',system-ui,sans-serif;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.mz{position:fixed;left:var(--mz-left,16px);bottom:calc(16px + var(--mz-lift,0px));transition:left .25s ease,bottom .25s ease;z-index:1070;font-family:'Poppins',system-ui,sans-serif;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .mz[hidden]{display:none}
 .mz-fab{position:relative;width:52px;height:52px;border:0;border-radius:50%;color:#fff;font-size:1.15rem;display:grid;place-items:center;cursor:pointer;
   background:linear-gradient(135deg,#2563eb,#6366f1);box-shadow:0 10px 26px -8px rgba(37,99,235,.65);transition:transform .2s,box-shadow .2s}
@@ -32,7 +32,7 @@
 .mz-tip[hidden]{display:none}
 /* iframe YouTube dipertahankan berukuran 200x113 tetapi disembunyikan dari layar */
 .mz-yt{position:absolute;left:-9999px;top:0;width:200px;height:113px;overflow:hidden}
-@media (max-width:640px){.mz{left:12px;bottom:12px}.mz-fab{width:48px;height:48px}}
+@media (max-width:640px){.mz{left:var(--mz-left,12px);bottom:calc(12px + var(--mz-lift,0px))}.mz-fab{width:48px;height:48px}}
 @media (prefers-reduced-motion:reduce){.mz *,.mz{animation:none!important;transition:none!important}}
 html[data-tema="natal"] .mz-fab{background:linear-gradient(135deg,#c62828,#15803d)}
 html[data-tema="natal"] .mz-ctl .mz-main{background:linear-gradient(135deg,#c62828,#15803d)}
