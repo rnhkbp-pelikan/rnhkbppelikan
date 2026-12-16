@@ -12,6 +12,7 @@ on:
     paths:
       - "scripts/generate-seo.mjs"
       - "js/seo-render.js"
+      - "js/video.js"
       - "js/pengurus-data.js"
       - "kepengurusan.html"
       - "lagu.html"

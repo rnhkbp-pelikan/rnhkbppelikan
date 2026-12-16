@@ -36,7 +36,7 @@ const SUPABASE = { url: 'https://didowuqjuxipzfqdngnq.supabase.co', key: 'sb_pub
 
 // ---------- pemuat modul bersama (skrip klasik berbasis window) ----------
 globalThis.window = globalThis;
-for (const f of ['js/pengurus-data.js', 'js/kontak-data.js', 'js/seo-render.js']) await import(pathToFileURL(path.join(ROOT, f)).href);
+for (const f of ['js/pengurus-data.js', 'js/kontak-data.js', 'js/video.js', 'js/seo-render.js']) await import(pathToFileURL(path.join(ROOT, f)).href);
 const SEO = globalThis.SEO, KONTAK = globalThis.KONTAK;
 const SITE = SEO.SITE;
 

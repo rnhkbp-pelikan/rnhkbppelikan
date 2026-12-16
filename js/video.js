@@ -1,0 +1,158 @@
+/* Video di Sorotan (pengumuman) dan Dokumentasi.
+   - Sumber: file video yang diunggah (Cloudinary) atau tautan YouTube.
+   - Putar otomatis seperti Instagram: tanpa suara, hanya SATU video (yang paling terlihat) yang jalan,
+     berhenti saat digulir lewat, ketuk untuk jeda, tombol pengeras suara untuk bunyikan.
+   Dipakai browser dan scripts/generate-seo.mjs (bagian tanpa DOM). */
+(function (root) {
+  var CLOUD = 'dnyrxwl1g', PRESET = 'rnhkbp-pelikan', MAKS_MB = 40;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ytId(u) { var m = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(u); return m ? m[1] : ''; }
+  // hasil null bila tautan bukan video yang didukung
+  function info(u) {
+    u = String(u || '').trim();
+    var yt = ytId(u);
+    if (yt) return { yt: yt, url: u, poster: 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg' };
+    if (!/^https:\/\/[^\s"'<>]+$/i.test(u)) return null;
+    if (u.indexOf('res.cloudinary.com/') > -1 && u.indexOf('/video/upload/') > -1) {
+      var dasar = u.replace(/\.\w{2,5}$/, '');
+      return { url: u, src: dasar.replace('/upload/', '/upload/c_limit,w_720,q_auto,vc_h264/') + '.mp4',
+        poster: dasar.replace('/upload/', '/upload/c_limit,w_1080,so_0,q_auto/') + '.jpg' };
+    }
+    return /\.(mp4|webm|mov|m4v)(\?[^\s]*)?$/i.test(u) ? { url: u, src: u, poster: '' } : null;
+  }
+
+  // kotak pemutar; bentuk: kelas tambahan untuk mengatur rasio
+  function html(u, o) {
+    var v = info(u); if (!v) return '';
+    o = o || {};
+    var poster = o.poster || v.poster, judul = o.judul || 'Video';
+    var latar = poster ? '<img class="vd-bd" src="' + esc(poster) + '" alt="" aria-hidden="true" loading="lazy">' : '';
+    var isi = v.yt
+      ? (poster ? '<img class="vd-poster" src="' + esc(poster) + '" alt="' + esc(judul) + '" loading="lazy">' : '') +
+        '<button type="button" class="vd-play" aria-label="Putar video"><i class="fas fa-play"></i></button>'
+      : '<video src="' + esc(v.src) + '" data-asli="' + esc(v.url) + '"' + (poster ? ' poster="' + esc(poster) + '"' : '') + ' muted loop playsinline preload="none" aria-label="' + esc(judul) + '"></video>' +
+        '<button type="button" class="vd-play" aria-label="Putar video"><i class="fas fa-play"></i></button>' +
+        '<button type="button" class="vd-suara" aria-label="Bunyikan suara"><i class="fas fa-volume-xmark"></i></button>' +
+        '<button type="button" class="vd-penuh" aria-label="Layar penuh"><i class="fas fa-expand"></i></button>' +
+        '<span class="vd-bar" aria-hidden="true"><i></i></span>';
+    return '<div class="vd' + (v.yt ? ' vd-yt' : '') + (o.bentuk ? ' ' + o.bentuk : '') + '"' + (v.yt ? ' data-yt="' + v.yt + '"' : '') + '>' + latar + isi + '</div>';
+  }
+
+  // unggah ke Cloudinary dengan laporan persen
+  function unggah(file, progres) {
+    return new Promise(function (ok, gagal) {
+      var fd = new FormData(); fd.append('file', file); fd.append('upload_preset', PRESET);
+      var x = new XMLHttpRequest();
+      x.open('POST', 'https://api.cloudinary.com/v1_1/' + CLOUD + '/video/upload');
+      x.upload.onprogress = function (e) { if (progres && e.lengthComputable) progres(Math.round(e.loaded / e.total * 100)); };
+      x.onload = function () {
+        var r = {}; try { r = JSON.parse(x.responseText); } catch (e) {}
+        if (x.status < 300 && r.secure_url) ok(r.secure_url);
+        else gagal(new Error('Upload video gagal: ' + ((r.error && r.error.message) || x.status)));
+      };
+      x.onerror = function () { gagal(new Error('Upload video gagal. Periksa koneksi internet.')); };
+      x.send(fd);
+    });
+  }
+  function cekFile(f) {
+    if (!/^video\//.test(f.type)) return 'File harus berupa video (MP4 atau MOV).';
+    if (f.size > MAKS_MB * 1024 * 1024) return 'Ukuran video maksimal ' + MAKS_MB + ' MB. Kompres atau unggah ke YouTube lalu tempel tautannya.';
+    return '';
+  }
+
+  root.VIDEO = { MAKS_MB: MAKS_MB, info: info, html: html, unggah: unggah, cekFile: cekFile };
+  if (typeof document === 'undefined' || !root.IntersectionObserver) return;
+
+  /* ================= putar otomatis ================= */
+  var terlihat = new Map(), aktif = null, suara = false, musikDijeda = false;
+  var hemat = (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) || (navigator.connection && navigator.connection.saveData);
+
+  function musik() { try { return root.MUSIK || (root.parent !== root && root.parent.MUSIK) || null; } catch (e) { return null; } }
+  function aturMusik(bising) {
+    var m = musik(); if (!m) return;
+    if (bising && !musikDijeda) { m.jeda(); musikDijeda = true; }
+    else if (!bising && musikDijeda) { m.lanjut(); musikDijeda = false; }
+  }
+  function ikon(box) {
+    var v = box.querySelector('video'), b = box.querySelector('.vd-suara'); if (!v || !b) return;
+    b.querySelector('i').className = 'fas ' + (v.muted ? 'fa-volume-xmark' : 'fa-volume-high');
+    b.setAttribute('aria-label', v.muted ? 'Bunyikan suara' : 'Matikan suara');
+  }
+  function main(box) {
+    box.classList.add('vd-jalan');
+    if (box.dataset.yt) {
+      if (box.querySelector('iframe')) return;
+      var f = document.createElement('iframe'), id = box.dataset.yt;
+      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=' + (suara ? 0 : 1) + '&loop=1&playlist=' + id + '&playsinline=1&rel=0';
+      f.title = 'Video YouTube'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+      box.appendChild(f); aturMusik(suara); return;
+    }
+    var v = box.querySelector('video'); v.muted = !suara; ikon(box); aturMusik(suara);
+    var p = v.play();
+    if (p) p.catch(function (e) {
+      if (e && e.name === 'NotAllowedError' && !v.muted) { v.muted = true; suara = false; ikon(box); aturMusik(false); v.play().catch(function () { box.classList.remove('vd-jalan'); }); }
+      else if (!e || e.name !== 'AbortError') box.classList.remove('vd-jalan');
+    });
+  }
+  function henti(box) {
+    box.classList.remove('vd-jalan');
+    var f = box.querySelector('iframe'); if (f) f.remove();
+    var v = box.querySelector('video'); if (v) v.pause();
+  }
+  function pindah(box) {
+    if (aktif === box) return;
+    if (aktif) henti(aktif);
+    aktif = box;
+    if (box) main(box); else aturMusik(false);
+  }
+  function pilih() {
+    if (document.hidden) return pindah(null);
+    // yang sedang diputar dipertahankan selama masih cukup terlihat
+    if (aktif && aktif.isConnected && (terlihat.get(aktif) || 0) >= 0.6) return;
+    var terbaik = null, nilai = 0.6;
+    terlihat.forEach(function (r, box) {
+      if (!box.isConnected) { terlihat.delete(box); return; }
+      if (!hemat && !box.dataset.jeda && r >= nilai && (!terbaik || r > nilai)) { terbaik = box; nilai = r; }
+    });
+    pindah(terbaik);
+  }
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      terlihat.set(e.target, e.intersectionRatio);
+      if (e.intersectionRatio < 0.2) delete e.target.dataset.jeda;   // jeda dari pengunjung berlaku sampai video digulir lewat
+    });
+    pilih();
+  }, { threshold: [0, 0.2, 0.6, 0.8, 1] });
+
+  function pasang() {
+    document.querySelectorAll('.vd:not([data-siap])').forEach(function (box) {
+      box.dataset.siap = '1'; io.observe(box);
+      var v = box.querySelector('video'); if (!v) return;
+      v.muted = true;
+      var bar = box.querySelector('.vd-bar i');
+      v.addEventListener('timeupdate', function () { if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%'; });
+      // bila versi kecil dari Cloudinary gagal, pakai file asli
+      v.addEventListener('error', function () { if (v.dataset.asli && v.getAttribute('src') !== v.dataset.asli) { v.src = v.dataset.asli; if (aktif === box) main(box); } });
+    });
+    if (aktif && !aktif.isConnected) { aktif = null; aturMusik(false); }
+  }
+  document.addEventListener('click', function (e) {
+    var box = e.target.closest && e.target.closest('.vd'); if (!box) return;
+    var v = box.querySelector('video');
+    if (e.target.closest('.vd-penuh')) {
+      if (v.requestFullscreen) v.requestFullscreen(); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      return;
+    }
+    if (e.target.closest('.vd-suara')) {
+      suara = v.muted; delete box.dataset.jeda;
+      if (aktif === box) main(box); else { pindah(box); }
+      return;
+    }
+    if (aktif === box && box.classList.contains('vd-jalan')) { box.dataset.jeda = '1'; henti(box); aktif = null; aturMusik(false); }
+    else { delete box.dataset.jeda; if (aktif === box) main(box); else pindah(box); }
+  });
+  document.addEventListener('visibilitychange', pilih);
+  function mulai() { pasang(); new MutationObserver(pasang).observe(document.body, { childList: true, subtree: true }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai); else mulai();
+})(typeof window !== 'undefined' ? window : globalThis);

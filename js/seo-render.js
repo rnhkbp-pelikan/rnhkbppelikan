@@ -177,10 +177,11 @@
       ? '<img class="ph-bd" src="' + src + '" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()"><img class="ph-main" src="' + src + '" alt="' + esc(alt) + '" loading="lazy" onerror="phErr(this)">'
       : '<img class="ph-main" src="' + NOIMG + '" alt="">';
   }
+  function tandaVideo(a) { return a.video ? '<span class="dk-vid" title="Ada video"><i class="fas fa-play"></i></span>' : ''; }
   function artikelKartu(a, delay) {
     var t = tgl(a.tanggal, false), url = urlArtikel(a), ex = plain(a.isi).slice(0, 150);
     return '<article class="dk-card" style="animation-delay:' + (delay || 0) + 'ms">' +
-      '<a class="dk-media ph" href="' + url + '" tabindex="-1" aria-hidden="true">' + frImgs(a.foto, '', 720) +
+      '<a class="dk-media ph" href="' + url + '" tabindex="-1" aria-hidden="true">' + frImgs(a.foto, '', 720) + tandaVideo(a) +
       '<span class="dk-chip ' + catClass(a.kategori) + '">' + esc(a.kategori || 'Umum') + '</span></a>' +
       '<div class="dk-body"><div class="dk-meta">' + (t ? '<span><i class="far fa-calendar"></i>' + esc(t) + '</span>' : '') + '<span><i class="far fa-clock"></i>' + menitBaca(a.isi) + ' mnt baca</span></div>' +
       '<h3><a href="' + url + '">' + esc(a.judul || 'Tanpa judul') + '</a></h3>' +
@@ -189,13 +190,21 @@
   }
   function artikelUtama(a) {
     var t = tgl(a.tanggal, true), url = urlArtikel(a), ex = plain(a.isi).slice(0, 260);
-    return '<article class="dk-feature"><a class="dk-media ph" href="' + url + '" tabindex="-1" aria-hidden="true">' + frImgs(a.foto, '', 1100) + '</a>' +
+    return '<article class="dk-feature"><a class="dk-media ph" href="' + url + '" tabindex="-1" aria-hidden="true">' + frImgs(a.foto, '', 1100) + tandaVideo(a) + '</a>' +
       '<div class="dk-body"><span class="dk-new"><i class="fas fa-star"></i> Terbaru</span>' +
       '<div><span class="dk-chip ' + catClass(a.kategori) + '">' + esc(a.kategori || 'Umum') + '</span></div>' +
       '<h3><a href="' + url + '">' + esc(a.judul || 'Tanpa judul') + '</a></h3>' +
       '<div class="dk-meta">' + (t ? '<span><i class="far fa-calendar"></i>' + esc(t) + '</span>' : '') + '<span><i class="far fa-clock"></i>' + menitBaca(a.isi) + ' mnt baca</span><span><i class="fas fa-heart" style="color:#e11d48"></i>' + (a.like || 0) + ' suka</span></div>' +
       '<p>' + esc(ex) + (ex.length >= 260 ? '…' : '') + '</p>' +
       '<div class="dk-foot"><a class="dk-btn" href="' + url + '">Baca artikel <i class="fas fa-arrow-right"></i></a></div></div></article>';
+  }
+  // video di atas; foto sampul tetap tampil bila bukan sampul otomatis dari video itu
+  function sampulHTML(d, judul) {
+    var V = root.VIDEO, v = V && V.info(d.video);
+    var foto = '<figure class="dt-cover ph nat" style="--ph-max:640px">' + frImgs(d.foto, judul, 1400) + '</figure>';
+    if (!v) return foto;
+    var otomatis = !d.foto || d.foto === v.poster;
+    return '<div class="dt-video' + (v.yt ? ' lebar' : '') + '">' + V.html(d.video, { judul: judul, poster: otomatis ? '' : fotoUrl(d.foto, 1080) }) + '</div>' + (otomatis ? '' : foto);
   }
   // isi halaman detail artikel (o.liked = sudah disukai di browser ini)
   function artikelHTML(d, o) {
@@ -206,7 +215,7 @@
       '<div class="dt-meta">' + (t ? '<span><i class="far fa-calendar"></i>' + esc(t) + '</span>' : '') +
       '<span><i class="far fa-clock"></i>' + menitBaca(d.isi) + ' menit baca</span>' +
       '<span class="heart"><i class="fas fa-heart"></i><span id="likeCount">' + (d.like || 0) + '</span> suka</span></div>' +
-      '<figure class="dt-cover ph nat" style="--ph-max:640px">' + frImgs(d.foto, judul, 1400) + '</figure>' +
+      sampulHTML(d, judul) +
       '<div class="dt-content">' + (bersih(d.isi) || '<p>Konten tidak tersedia.</p>') + '</div>' +
       '<div class="dt-actions"><button type="button" class="dt-like' + (o.liked ? ' liked' : '') + '" id="likeButton"><i class="' + (o.liked ? 'fas' : 'far') + ' fa-heart"></i><span id="likeLabel">' + (o.liked ? 'Kamu menyukai ini' : 'Suka artikel ini') + '</span></button>' +
       '<div class="dt-share"><span>Bagikan</span><a href="https://wa.me/?text=' + encodeURIComponent(judul + ' ' + share) + '" target="_blank" rel="noopener" aria-label="Bagikan lewat WhatsApp"><i class="fab fa-whatsapp"></i></a>' +

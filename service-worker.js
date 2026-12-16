@@ -2,7 +2,7 @@
 // Service Worker sederhana untuk RNHKBP Pelikan
 // Membuat aplikasi bisa di-install (Android/iOS) & tetap bisa dibuka saat offline (halaman shell)
 
-const CACHE_NAME = "rnhkbp-pelikan-v13";
+const CACHE_NAME = "rnhkbp-pelikan-v14";
 
 // File inti yang di-cache agar aplikasi tetap bisa dibuka walau tanpa internet
 const APP_SHELL = [
@@ -31,6 +31,8 @@ const APP_SHELL = [
   "./css/sorotan.css",
   "./css/musik.css",
   "./js/seo-render.js",
+  "./js/video.js",
+  "./css/video.css",
   "./js/sorotan.js",
   "./js/musik.js",
   "./js/pengaturan.js",

@@ -59,7 +59,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="js/admin-common.js?v=20261202"></script>
-<script src="js/sorotan.js?v=20261202"></script>
+<script src="js/video.js"></script>
+<script src="js/sorotan.js?v=20261216"></script>
 <script>
 const { db, esc, toast, confirmBox, requireAuth, auth } = AdminApp;
 const $ = (id) => document.getElementById(id);
@@ -68,8 +69,9 @@ const DOC = db.collection("pengurus").doc("sorotan");
 const CLOUD = "dnyrxwl1g", PRESET = "rnhkbp-pelikan";   // sama seperti foto kegiatan & artikel
 
 let state = [], dirty = false;
-const kosong = () => ({ label: 'Pengumuman', judul: '', deskripsi: '', tanggal: '', tautan: '', teksTombol: '', foto: '', file: null, previewUrl: '', hapusFoto: false });
-const dariItem = (k) => ({ ...kosong(), label: k.label || '', judul: k.judul || '', deskripsi: k.deskripsi || '', tanggal: k.tanggal || '', tautan: k.tautan || '', teksTombol: k.teksTombol || '', foto: k.foto || '' });
+const PESAN_VIDEO = 'Tautan video tidak dikenali. Pakai tautan YouTube.';
+const kosong = () => ({ label: 'Pengumuman', judul: '', deskripsi: '', tanggal: '', tautan: '', teksTombol: '', video: '', videoFile: null, videoPreview: '', foto: '', file: null, previewUrl: '', hapusFoto: false });
+const dariItem = (k) => ({ ...kosong(), label: k.label || '', judul: k.judul || '', deskripsi: k.deskripsi || '', tanggal: k.tanggal || '', tautan: k.tautan || '', teksTombol: k.teksTombol || '', video: k.video || '', foto: k.foto || '' });
 const isi = (list) => { const s = list.slice(0, MAKS).map(dariItem); while (s.length < MAKS) s.push(kosong()); return s; };
 const thumb = (u) => S.foto(u, 200);
 
@@ -105,6 +107,18 @@ function slotHTML(s, i) {
         <div class="field"><label for="sr-btn-${i}">Teks tombol <span class="opt">(opsional)</span></label><input class="input" id="sr-btn-${i}" data-f="teksTombol" maxlength="24" placeholder="Selengkapnya" value="${esc(s.teksTombol)}" autocomplete="off"></div>
       </div>
       <div class="field"><label for="sr-url-${i}">Tautan <span class="opt">(opsional)</span></label><input class="input" id="sr-url-${i}" data-f="tautan" maxlength="300" inputmode="url" placeholder="https://… atau dokumentasi-publik.html" value="${esc(s.tautan)}" autocomplete="off">${tautanBuruk ? '<small style="color:var(--danger)" data-v="urlerr">Tautan tidak valid, harus diawali https:// atau nama halaman .html.</small>' : '<small data-v="urlerr" style="color:var(--danger)"></small>'}</div>
+      <div class="field"><label for="sr-vurl-${i}">Video <span class="opt">(opsional, diputar otomatis di beranda)</span></label>
+        ${s.videoFile
+          ? `<video src="${s.videoPreview}" controls muted playsinline style="width:100%;max-height:260px;border-radius:12px;background:#000"></video>`
+          : `<input class="input" id="sr-vurl-${i}" data-f="video" inputmode="url" maxlength="300" placeholder="Tempel tautan YouTube, atau unggah file di bawah" value="${esc(s.video)}" autocomplete="off">`}
+        <small data-v="viderr" style="color:var(--danger)">${s.video.trim() && !VIDEO.info(s.video) ? PESAN_VIDEO : ''}</small>
+        <div class="kg-fbtns">
+          <label class="btn btn-ghost btn-sm" for="sr-vfile-${i}"><i class="fas fa-video"></i> ${s.videoFile || s.video ? 'Ganti dengan file video' : 'Unggah file video'}</label>
+          <input type="file" id="sr-vfile-${i}" data-video accept="video/*" hidden>
+          ${s.videoFile || s.video ? '<button type="button" class="btn btn-danger-ghost btn-sm" data-act="rmvideo"><i class="fas fa-trash"></i> Hapus video</button>' : ''}
+        </div>
+        <small class="opt">MP4 atau MOV, maksimal ${VIDEO.MAKS_MB} MB.</small>
+      </div>
       <div class="kg-foto">
         <div class="kg-thumb">${fotoSrc ? `<img src="${esc(s.previewUrl || thumb(fotoSrc))}" alt="">` : '<i class="far fa-image"></i>'}</div>
         <div class="kg-fbtns">
@@ -126,6 +140,7 @@ $('slots').addEventListener('input', (e) => {
   if (f === 'judul') { slot.querySelector('[data-v="judul"]').textContent = e.target.value.trim() || 'Slot kosong'; slot.classList.toggle('empty', !e.target.value.trim()); }
   if (f === 'deskripsi') slot.querySelector('[data-v="cnt"]').textContent = e.target.value.length + '/500';
   if (f === 'tautan') slot.querySelector('[data-v="urlerr"]').textContent = (e.target.value.trim() && !S.tautanAman(e.target.value)) ? 'Tautan tidak valid, harus diawali https:// atau nama halaman .html.' : '';
+  if (f === 'video') slot.querySelector('[data-v="viderr"]').textContent = (e.target.value.trim() && !VIDEO.info(e.target.value)) ? PESAN_VIDEO : '';
   ringkas(); setDirty(true);
 });
 $('slots').addEventListener('change', (e) => {
@@ -133,7 +148,14 @@ $('slots').addEventListener('change', (e) => {
   const i = +slot.dataset.i;
   if (e.target.dataset.f === 'label') { state[i].label = e.target.value; slot.querySelector('[data-v="label"]').textContent = e.target.value || 'Tanpa label'; setDirty(true); }
   if (e.target.dataset.file !== undefined) pilihFoto(i, e.target.files[0]);
+  if (e.target.dataset.video !== undefined) pilihVideo(i, e.target.files[0]);
 });
+function pilihVideo(i, file) {
+  if (!file) return;
+  const salah = VIDEO.cekFile(file);
+  if (salah) { toast(salah, 'warn'); render(); return; }
+  state[i].videoFile = file; state[i].videoPreview = URL.createObjectURL(file); state[i].video = ''; setDirty(true); render();
+}
 function pilihFoto(i, file) {
   if (!file) return;
   if (!file.type.startsWith('image/')) { toast('File harus berupa gambar.', 'warn'); render(); return; }
@@ -151,7 +173,8 @@ $('slots').addEventListener('click', async (e) => {
   } else if (act === 'clear') {
     if (state[i].judul.trim() && !(await confirmBox({ title: 'Kosongkan slot ' + (i + 1) + '?', text: `“${state[i].judul}” tidak akan tampil di beranda setelah disimpan.`, ok: 'Kosongkan', danger: true }))) return;
     state[i] = kosong(); render(); setDirty(true);
-  } else if (act === 'rmfoto') { state[i].file = null; state[i].previewUrl = ''; state[i].hapusFoto = true; render(); setDirty(true); }
+  } else if (act === 'rmvideo') { state[i].video = ''; state[i].videoFile = null; state[i].videoPreview = ''; render(); setDirty(true); }
+  else if (act === 'rmfoto') { state[i].file = null; state[i].previewUrl = ''; state[i].hapusFoto = true; render(); setDirty(true); }
 });
 
 function explain(err) {
@@ -192,13 +215,19 @@ async function simpan() {
   const terisi = state.filter((s) => s.judul.trim());
   const buruk = terisi.find((s) => s.tautan.trim() && !S.tautanAman(s.tautan));
   if (buruk) { toast(`Tautan pada “${buruk.judul}” tidak valid.`, 'warn'); return; }
+  const salahVideo = terisi.find((s) => s.video.trim() && !VIDEO.info(s.video));
+  if (salahVideo) { toast(`Video pada “${salahVideo.judul}” tidak dikenali.`, 'warn'); return; }
   const btn = $('btnSimpan'); btn.disabled = true; $('overlay').classList.add('show');
   try {
     const items = [];
     for (const s of terisi) {
       let foto = s.hapusFoto ? '' : s.foto;
       if (s.file) foto = await unggah(s.file);
-      items.push({ label: s.label, judul: s.judul.trim(), deskripsi: s.deskripsi.trim(), tanggal: s.tanggal.trim(), tautan: s.tautan.trim(), teksTombol: s.teksTombol.trim(), foto });
+      if (s.videoFile) {
+        s.video = await VIDEO.unggah(s.videoFile, (p) => { $('saveState').textContent = `Mengunggah video “${s.judul.trim()}” ${p}%`; });
+        s.videoFile = null; s.videoPreview = '';   // tidak diunggah ulang bila penyimpanan diulang
+      }
+      items.push({ video: s.video.trim(), label: s.label, judul: s.judul.trim(), deskripsi: s.deskripsi.trim(), tanggal: s.tanggal.trim(), tautan: s.tautan.trim(), teksTombol: s.teksTombol.trim(), foto });
     }
     await DOC.set({ aktif: $('aktif').checked, items, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : '' }, { merge: true });
     state = isi(items); render(); setDirty(false);

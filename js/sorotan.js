@@ -1,5 +1,5 @@
 /* Sorotan di beranda: pengumuman / acara / berita pilihan admin.
-   Data: Firestore pengurus/sorotan  { aktif, items:[{label, judul, deskripsi, tanggal, foto, tautan, teksTombol}] }
+   Data: Firestore pengurus/sorotan  { aktif, items:[{label, judul, deskripsi, tanggal, foto, video, tautan, teksTombol}] }
    Dipakai beranda (index.html) dan halaman admin (admin-sorotan.html). */
 (function () {
   var MAKS = 6;
@@ -23,7 +23,7 @@
       aktif: d.aktif !== false,
       items: items.filter(function (x) { return x && String(x.judul || '').trim(); }).slice(0, MAKS).map(function (x) {
         return { label: String(x.label || '').trim().slice(0, 20), judul: String(x.judul).trim().slice(0, 70), deskripsi: String(x.deskripsi || '').trim().slice(0, 500),
-          tanggal: String(x.tanggal || '').trim().slice(0, 30), foto: String(x.foto || ''), tautan: tautanAman(x.tautan), teksTombol: String(x.teksTombol || '').trim().slice(0, 24) };
+          tanggal: String(x.tanggal || '').trim().slice(0, 30), foto: String(x.foto || ''), video: String(x.video || ''), tautan: tautanAman(x.tautan), teksTombol: String(x.teksTombol || '').trim().slice(0, 24) };
       })
     };
   }
@@ -31,7 +31,8 @@
   function kartu(k, i, total) {
     var w = WARNA[i % WARNA.length];
     var besar = i === 0 && total >= 3;
-    var gbr = k.foto
+    var vid = window.VIDEO ? window.VIDEO.html(k.video, { judul: k.judul, poster: k.foto ? foto(k.foto, 900) : '', bentuk: 'sr-video' }) : '';
+    var gbr = vid ? vid : k.foto
       ? '<div class="sr-photo ph"><img class="ph-bd" src="' + esc(foto(k.foto, besar ? 900 : 600)) + '" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()"><img class="ph-main" src="' + esc(foto(k.foto, besar ? 900 : 600)) + '" alt="' + esc(k.judul) + '" loading="lazy"></div>'
       : '<div class="sr-photo sr-nophoto"><i class="fas fa-star"></i></div>';
     var tombol = k.tautan

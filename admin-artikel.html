@@ -71,6 +71,15 @@
         <div class="upload-note" id="uploadProgress"><span class="spin"></span> Mengunggah gambar…</div>
         <div id="imagePreview"></div>
         <label class="check hidden" id="hapusGambarLabel"><input type="checkbox" id="hapusGambar"> Hapus gambar ini</label>
+        <div class="field" style="margin-top:18px">
+          <label for="videoUrl">Video <span class="opt">(opsional)</span></label>
+          <input type="url" id="videoUrl" class="input" placeholder="Tempel tautan YouTube, atau unggah file" autocomplete="off">
+          <div><label class="btn btn-ghost btn-sm" for="videoFile"><i class="fas fa-video"></i> Unggah file video</label>
+            <button class="btn btn-danger-ghost btn-sm hidden" id="hapusVideo" type="button"><i class="fas fa-trash"></i> Hapus video</button></div>
+          <input type="file" id="videoFile" accept="video/*" hidden>
+          <video id="videoPreview" class="hidden" controls muted playsinline style="width:100%;max-height:260px;border-radius:12px;background:#000"></video>
+          <small id="videoInfo" class="opt">MP4 atau MOV, maksimal 40 MB.</small>
+        </div>
         <div class="form-actions">
           <button class="btn" id="btnSimpan" type="button"><i class="fas fa-floppy-disk"></i> <span>Simpan artikel</span></button>
           <button class="btn btn-ghost hidden" id="btnBatal" type="button"><i class="fas fa-xmark"></i> Batal</button>
@@ -101,6 +110,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="js/admin-common.js?v=20261202"></script>
 <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+<script src="js/video.js"></script>
 <script>
 const { db, esc, toast, fmtTs, confirmBox, requireAuth } = AdminApp;
 const $ = (id) => document.getElementById(id);
@@ -145,6 +155,27 @@ async function uploadImageToCloudinary(file) {
   return (await res.json()).secure_url;
 }
 
+/* ---------- Video ---------- */
+let videoBaru = null, videoLama = '';
+const INFO_VIDEO = `MP4 atau MOV, maksimal ${VIDEO.MAKS_MB} MB.`;
+function tampilVideo() {
+  const url = $('videoUrl').value.trim(), v = VIDEO.info(url), p = $('videoPreview');
+  const src = videoBaru ? URL.createObjectURL(videoBaru) : (v && !v.yt ? v.src : '');
+  if (src) p.src = src; else p.removeAttribute('src');
+  p.classList.toggle('hidden', !src);
+  $('hapusVideo').classList.toggle('hidden', !videoBaru && !url);
+  $('videoInfo').textContent = videoBaru ? `${videoBaru.name} · ${(videoBaru.size / 1024 / 1024).toFixed(1)} MB` : !url ? INFO_VIDEO : v ? (v.yt ? 'Video YouTube siap dipakai.' : 'Video tersimpan.') : 'Tautan video tidak dikenali. Pakai tautan YouTube.';
+}
+function setVideo(url) { videoBaru = null; videoLama = url || ''; $('videoUrl').value = videoLama; $('videoFile').value = ''; tampilVideo(); }
+$('videoUrl').addEventListener('input', () => { videoBaru = null; tampilVideo(); });
+$('videoFile').addEventListener('change', (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const salah = VIDEO.cekFile(f);
+  if (salah) { toast(salah, 'warn'); e.target.value = ''; return; }
+  videoBaru = f; $('videoUrl').value = ''; tampilVideo();
+});
+$('hapusVideo').addEventListener('click', () => { videoBaru = null; $('videoUrl').value = ''; $('videoFile').value = ''; tampilVideo(); });
+
 /* ---------- Simpan ---------- */
 async function simpanArtikel() {
   const artikelId = $('artikelId').value;
@@ -157,18 +188,31 @@ async function simpanArtikel() {
 
   if (!judul) { toast('Judul artikel harus diisi.', 'warn'); $('judul').focus(); return; }
   if (!kategori) { toast('Pilih kategori artikel.', 'warn'); $('kategori').focus(); return; }
-  if (quill.getText().trim() === '' && !isi.includes('<img')) { toast('Isi artikel harus diisi.', 'warn'); quill.focus(); return; }
-  if (!artikelId && !file) { toast('Gambar wajib diunggah untuk artikel baru.', 'warn'); return; }
+  let video = $('videoUrl').value.trim();
+  const adaVideo = Boolean(videoBaru || video);
+  if (video && !VIDEO.info(video)) { toast('Tautan video tidak dikenali.', 'warn'); $('videoUrl').focus(); return; }
+  if (quill.getText().trim() === '' && !isi.includes('<img') && !adaVideo) { toast('Isi artikel harus diisi.', 'warn'); quill.focus(); return; }
+  if (!artikelId && !file && !adaVideo) { toast('Unggah gambar atau video untuk artikel baru.', 'warn'); return; }
 
   const btn = $('btnSimpan'); btn.disabled = true;
   try {
     let imageUrl = existingFoto;
     if (file) { $('uploadProgress').style.display = 'flex'; imageUrl = await uploadImageToCloudinary(file); $('uploadProgress').style.display = 'none'; }
 
-    const data = { judul, kategori, isi };
+    if (videoBaru) {
+      video = await VIDEO.unggah(videoBaru, (p) => { $('videoInfo').textContent = `Mengunggah video ${p}%`; });
+      videoBaru = null; $('videoUrl').value = video;
+    }
+    // tanpa foto: sampul diambil otomatis dari video. Sampul otomatis lama ikut diganti saat videonya berubah.
+    const sampulLama = (VIDEO.info(videoLama) || {}).poster || '';
+    let hapusFoto = hapusGambar && !file;
+    if (!file && sampulLama && imageUrl === sampulLama && video !== videoLama) { imageUrl = ''; hapusFoto = true; }
+    if (!file && (!imageUrl || hapusFoto) && video) { const p = VIDEO.info(video).poster; if (p) { imageUrl = p; hapusFoto = false; } }
+
+    const data = { judul, kategori, isi, video };
     if (artikelId) {
-      if (imageUrl && !(hapusGambar && !file)) data.foto = imageUrl;
-      else if (hapusGambar && !file) data.foto = firebase.firestore.FieldValue.delete();
+      if (imageUrl && !hapusFoto) data.foto = imageUrl;
+      else if (hapusFoto) data.foto = firebase.firestore.FieldValue.delete();
       await db.collection("artikel").doc(artikelId).update(data);   // tanggal asli tidak diubah
       toast('Artikel diperbarui.', 'success');
     } else {
@@ -237,6 +281,7 @@ function editArtikel(id) {
   $('judul').value = a.judul || ''; $('kategori').value = a.kategori || '';
   quill.root.innerHTML = a.isi || '';
   $('formTitle').textContent = 'Edit artikel';
+  setVideo(a.video);
   $('btnSimpan').querySelector('span').textContent = 'Perbarui artikel';
   $('btnBatal').classList.remove('hidden');
   $('file').value = ''; $('dropSub').textContent = 'Pilih gambar baru untuk mengganti';
@@ -262,6 +307,7 @@ function batalEdit() {
   $('btnBatal').classList.add('hidden');
   $('hapusGambar').checked = false; $('hapusGambarLabel').classList.add('hidden');
   quill.root.innerHTML = '';
+  setVideo('');
 }
 $('btnBatal').addEventListener('click', batalEdit);
 </script>
