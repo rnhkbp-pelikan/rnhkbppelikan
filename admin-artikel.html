@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/admin.css">
   <link rel="stylesheet" href="https://cdn.quilljs.com/1.3.6/quill.snow.css">
   <link rel="stylesheet" href="css/musik.css?v=20261202">
+  <link rel="stylesheet" href="css/video.css?v=20261218">
 </head>
 <body data-active="artikel" data-title="Artikel & Dokumentasi">
 <div class="shell" id="shell">
@@ -73,11 +74,12 @@
         <label class="check hidden" id="hapusGambarLabel"><input type="checkbox" id="hapusGambar"> Hapus gambar ini</label>
         <div class="field" style="margin-top:18px">
           <label for="videoUrl">Video <span class="opt">(opsional)</span></label>
-          <input type="url" id="videoUrl" class="input" placeholder="Tempel tautan video, atau unggah file" autocomplete="off">
+          <input type="text" inputmode="url" id="videoUrl" class="input" placeholder="Tempel tautan video, atau unggah file" autocomplete="off">
           <div><label class="btn btn-ghost btn-sm" for="videoFile"><i class="fas fa-video"></i> Unggah file video</label>
             <button class="btn btn-danger-ghost btn-sm hidden" id="hapusVideo" type="button"><i class="fas fa-trash"></i> Hapus video</button></div>
           <input type="file" id="videoFile" accept="video/*" hidden>
           <video id="videoPreview" class="hidden" controls muted playsinline style="width:100%;max-height:260px;border-radius:12px;background:#000"></video>
+          <div id="videoSemat" style="max-width:320px;border-radius:12px;overflow:hidden"></div>
           <small id="videoInfo" class="opt">Tautan: YouTube, Instagram, TikTok, Facebook, Vimeo, atau Google Drive. File: MP4/MOV, maksimal 40 MB.</small>
         </div>
         <div class="form-actions">
@@ -110,7 +112,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="js/admin-common.js?v=20261202"></script>
 <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
-<script src="js/video.js"></script>
+<script src="js/video.js?v=20261218"></script>
 <script>
 const { db, esc, toast, fmtTs, confirmBox, requireAuth } = AdminApp;
 const $ = (id) => document.getElementById(id);
@@ -156,18 +158,28 @@ async function uploadImageToCloudinary(file) {
 }
 
 /* ---------- Video ---------- */
-let videoBaru = null, videoLama = '';
+let videoBaru = null, videoLama = '', jedaCek = 0;
 const INFO_VIDEO = `Tautan: YouTube, Instagram, TikTok, Facebook, Vimeo, atau Google Drive. File: MP4/MOV, maksimal ${VIDEO.MAKS_MB} MB.`;
 function tampilVideo() {
   const url = $('videoUrl').value.trim(), v = VIDEO.info(url), p = $('videoPreview');
   const src = videoBaru ? URL.createObjectURL(videoBaru) : (v && !v.embed ? v.src : '');
   if (src) p.src = src; else p.removeAttribute('src');
   p.classList.toggle('hidden', !src);
+  $('videoSemat').innerHTML = !videoBaru && v && v.embed ? VIDEO.html(url, {}) : '';
   $('hapusVideo').classList.toggle('hidden', !videoBaru && !url);
-  $('videoInfo').textContent = videoBaru ? `${videoBaru.name} · ${(videoBaru.size / 1024 / 1024).toFixed(1)} MB` : !url ? INFO_VIDEO : v ? (v.embed ? `Video ${v.nama} siap dipakai.` : 'Video tersimpan.') : 'Tautan tidak dikenali. Salin tautan lengkap video dari YouTube, Instagram, TikTok, Facebook, Vimeo, atau Google Drive.';
+  $('videoInfo').textContent = videoBaru ? `${videoBaru.name} · ${(videoBaru.size / 1024 / 1024).toFixed(1)} MB` : !url ? INFO_VIDEO : v ? (v.embed ? `Video ${v.nama} siap dipakai.` : 'Video tersimpan.') : VIDEO.pesan(url);
 }
 function setVideo(url) { videoBaru = null; videoLama = url || ''; $('videoUrl').value = videoLama; $('videoFile').value = ''; tampilVideo(); }
-$('videoUrl').addEventListener('input', () => { videoBaru = null; tampilVideo(); });
+async function periksaVideo() {
+  const asal = $('videoUrl').value; if (!asal.trim()) return tampilVideo();
+  $('videoInfo').textContent = 'Memeriksa tautan…';
+  try {
+    const url = await VIDEO.lengkapi(asal);
+    if ($('videoUrl').value !== asal) return;
+    $('videoUrl').value = url; tampilVideo();
+  } catch (err) { $('videoInfo').textContent = err.message; }
+}
+$('videoUrl').addEventListener('input', () => { videoBaru = null; $('videoSemat').innerHTML = ''; clearTimeout(jedaCek); jedaCek = setTimeout(periksaVideo, 500); });
 $('videoFile').addEventListener('change', (e) => {
   const f = e.target.files[0]; if (!f) return;
   const salah = VIDEO.cekFile(f);
@@ -189,8 +201,10 @@ async function simpanArtikel() {
   if (!judul) { toast('Judul artikel harus diisi.', 'warn'); $('judul').focus(); return; }
   if (!kategori) { toast('Pilih kategori artikel.', 'warn'); $('kategori').focus(); return; }
   let video = $('videoUrl').value.trim();
+  clearTimeout(jedaCek);
+  if (video) { try { video = await VIDEO.lengkapi(video); } catch (err) { toast(err.message, 'warn'); return; } }
   const adaVideo = Boolean(videoBaru || video);
-  if (video && !VIDEO.info(video)) { toast('Tautan video tidak dikenali.', 'warn'); $('videoUrl').focus(); return; }
+  if (video && !VIDEO.info(video)) { toast(VIDEO.pesan(video), 'warn'); $('videoUrl').focus(); return; }
   if (quill.getText().trim() === '' && !isi.includes('<img') && !adaVideo) { toast('Isi artikel harus diisi.', 'warn'); quill.focus(); return; }
   if (!artikelId && !file && !videoBaru && !(VIDEO.info(video) || {}).poster) { toast('Tambahkan gambar sampul. Sampul otomatis hanya untuk YouTube atau file video.', 'warn'); return; }
 

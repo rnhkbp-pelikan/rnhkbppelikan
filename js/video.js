@@ -15,7 +15,7 @@
     if (yt) return { nama: 'YouTube', yt: yt, url: u, auto: true, poster: 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg', tegak: /\/shorts\//i.test(u),
       embed: function (bisu) { return 'https://www.youtube-nocookie.com/embed/' + yt + '?autoplay=1&mute=' + (bisu ? 1 : 0) + '&loop=1&playlist=' + yt + '&playsinline=1&rel=0'; } };
     function hasil(nama, auto, tegak, embed) { return { nama: nama, url: u, auto: auto, tegak: tegak, poster: '', embed: embed }; }
-    if ((m = /^https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/i.exec(u)))
+    if ((m = /^https?:\/\/(?:www\.)?instagram\.com\/(?:(?!share\/|stories\/)[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/i.exec(u)))
       return hasil('Instagram', false, true, function () { return 'https://www.instagram.com/' + (m[1].toLowerCase() === 'reels' ? 'reel' : m[1].toLowerCase()) + '/' + m[2] + '/embed/'; });
     if ((m = /^https?:\/\/(?:www\.|m\.)?tiktok\.com\/(?:@[\w.-]*\/video|player\/v1)\/(\d+)/i.exec(u)))
       return hasil('TikTok', true, true, function (bisu) { return 'https://www.tiktok.com/player/v1/' + m[1] + '?autoplay=1&loop=1&rel=0&muted=' + (bisu ? 1 : 0); });
@@ -31,9 +31,31 @@
     var f = '<iframe src="' + esc(src) + '" title="Video ' + nama + '" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
     return f;
   }
+  // teks tempelan sering berisi kalimat ajakan atau tanpa https://; ambil tautannya saja
+  function rapikan(t) {
+    t = String(t || '').trim();
+    var m = /https?:\/\/[^\s"'<>]+/i.exec(t);
+    if (m) return m[0];
+    return /^((www|m|vt|vm)\.)?(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|facebook\.com|vimeo\.com|drive\.google\.com)\//i.test(t) ? 'https://' + t : t;
+  }
+  var TT_PENDEK = /^https?:\/\/(?:(?:vt|vm)\.tiktok\.com\/|(?:www\.)?tiktok\.com\/t\/)[\w-]+/i;
+  // tautan pendek TikTok (hasil "Salin tautan" di aplikasi) tidak memuat ID video: tanyakan ke oEmbed resmi TikTok
+  function lengkapi(t) {
+    var u = rapikan(t);
+    if (!TT_PENDEK.test(u)) return Promise.resolve(u);
+    return fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(u))
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { if (!/^\d+$/.test(d && d.embed_product_id)) throw 0; return 'https://www.tiktok.com/@_/video/' + d.embed_product_id; })
+      .catch(function () { throw new Error('Tautan pendek TikTok tidak bisa dibuka otomatis. Buka tautannya di browser, lalu salin alamat lengkap yang berisi /video/.'); });
+  }
+  function pesan(t) {
+    var u = rapikan(t);
+    if (/instagram\.com\/(share|stories)\//i.test(u)) return 'Tautan Instagram jenis "share" atau "stories" tidak bisa dipasang. Buka Reels/postingannya di browser, lalu salin alamat yang berisi /reel/ atau /p/.';
+    return 'Tautan tidak dikenali. Salin tautan lengkap video dari YouTube, Instagram, TikTok, Facebook, Vimeo, atau Google Drive.';
+  }
   // hasil null bila tautan bukan video yang didukung
   function info(u) {
-    u = String(u || '').trim();
+    u = rapikan(u);
     var s = sematan(u);
     if (s) return s;
     if (!/^https:\/\/[^\s"'<>]+$/i.test(u)) return null;
@@ -86,7 +108,7 @@
     return '';
   }
 
-  root.VIDEO = { MAKS_MB: MAKS_MB, info: info, html: html, unggah: unggah, cekFile: cekFile };
+  root.VIDEO = { MAKS_MB: MAKS_MB, info: info, rapikan: rapikan, lengkapi: lengkapi, pesan: pesan, html: html, unggah: unggah, cekFile: cekFile };
   if (typeof document === 'undefined' || !root.IntersectionObserver) return;
 
   /* ================= putar otomatis ================= */
