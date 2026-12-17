@@ -60,7 +60,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script src="js/admin-common.js?v=20261202"></script>
 <script src="js/video.js"></script>
-<script src="js/sorotan.js?v=20261216"></script>
+<script src="js/sorotan.js?v=20261217"></script>
 <script>
 const { db, esc, toast, confirmBox, requireAuth, auth } = AdminApp;
 const $ = (id) => document.getElementById(id);
@@ -69,7 +69,7 @@ const DOC = db.collection("pengurus").doc("sorotan");
 const CLOUD = "dnyrxwl1g", PRESET = "rnhkbp-pelikan";   // sama seperti foto kegiatan & artikel
 
 let state = [], dirty = false;
-const PESAN_VIDEO = 'Tautan video tidak dikenali. Pakai tautan YouTube.';
+const PESAN_VIDEO = 'Tautan tidak dikenali. Salin tautan lengkap video dari YouTube, Instagram, TikTok, Facebook, Vimeo, atau Google Drive.';
 const kosong = () => ({ label: 'Pengumuman', judul: '', deskripsi: '', tanggal: '', tautan: '', teksTombol: '', video: '', videoFile: null, videoPreview: '', foto: '', file: null, previewUrl: '', hapusFoto: false });
 const dariItem = (k) => ({ ...kosong(), label: k.label || '', judul: k.judul || '', deskripsi: k.deskripsi || '', tanggal: k.tanggal || '', tautan: k.tautan || '', teksTombol: k.teksTombol || '', video: k.video || '', foto: k.foto || '' });
 const isi = (list) => { const s = list.slice(0, MAKS).map(dariItem); while (s.length < MAKS) s.push(kosong()); return s; };
@@ -110,14 +110,14 @@ function slotHTML(s, i) {
       <div class="field"><label for="sr-vurl-${i}">Video <span class="opt">(opsional, diputar otomatis di beranda)</span></label>
         ${s.videoFile
           ? `<video src="${s.videoPreview}" controls muted playsinline style="width:100%;max-height:260px;border-radius:12px;background:#000"></video>`
-          : `<input class="input" id="sr-vurl-${i}" data-f="video" inputmode="url" maxlength="300" placeholder="Tempel tautan YouTube, atau unggah file di bawah" value="${esc(s.video)}" autocomplete="off">`}
+          : `<input class="input" id="sr-vurl-${i}" data-f="video" inputmode="url" maxlength="500" placeholder="Tempel tautan video, atau unggah file di bawah" value="${esc(s.video)}" autocomplete="off">`}
         <small data-v="viderr" style="color:var(--danger)">${s.video.trim() && !VIDEO.info(s.video) ? PESAN_VIDEO : ''}</small>
         <div class="kg-fbtns">
           <label class="btn btn-ghost btn-sm" for="sr-vfile-${i}"><i class="fas fa-video"></i> ${s.videoFile || s.video ? 'Ganti dengan file video' : 'Unggah file video'}</label>
           <input type="file" id="sr-vfile-${i}" data-video accept="video/*" hidden>
           ${s.videoFile || s.video ? '<button type="button" class="btn btn-danger-ghost btn-sm" data-act="rmvideo"><i class="fas fa-trash"></i> Hapus video</button>' : ''}
         </div>
-        <small class="opt">MP4 atau MOV, maksimal ${VIDEO.MAKS_MB} MB.</small>
+        <small class="opt">Tautan: YouTube, Instagram, TikTok, Facebook, Vimeo, atau Google Drive. File: MP4/MOV, maksimal ${VIDEO.MAKS_MB} MB.</small>
       </div>
       <div class="kg-foto">
         <div class="kg-thumb">${fotoSrc ? `<img src="${esc(s.previewUrl || thumb(fotoSrc))}" alt="">` : '<i class="far fa-image"></i>'}</div>

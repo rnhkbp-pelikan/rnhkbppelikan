@@ -204,7 +204,7 @@
     var foto = '<figure class="dt-cover ph nat" style="--ph-max:640px">' + frImgs(d.foto, judul, 1400) + '</figure>';
     if (!v) return foto;
     var otomatis = !d.foto || d.foto === v.poster;
-    return '<div class="dt-video' + (v.yt ? ' lebar' : '') + '">' + V.html(d.video, { judul: judul, poster: otomatis ? '' : fotoUrl(d.foto, 1080) }) + '</div>' + (otomatis ? '' : foto);
+    return '<div class="dt-video' + (v.embed && !v.tegak && v.auto || v.nama === 'Google Drive' ? ' lebar' : '') + '">' + V.html(d.video, { judul: judul, poster: otomatis ? '' : fotoUrl(d.foto, 1080) }) + '</div>' + (otomatis ? '' : foto);
   }
   // isi halaman detail artikel (o.liked = sudah disukai di browser ini)
   function artikelHTML(d, o) {

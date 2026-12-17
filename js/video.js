@@ -1,5 +1,6 @@
 /* Video di Sorotan (pengumuman) dan Dokumentasi.
-   - Sumber: file video yang diunggah (Cloudinary) atau tautan YouTube.
+   - Sumber: file video yang diunggah (Cloudinary) atau tautan YouTube, TikTok, Facebook, Vimeo,
+     Instagram, Google Drive. Instagram dan Drive tidak mengizinkan putar otomatis (harus diketuk).
    - Putar otomatis seperti Instagram: tanpa suara, hanya SATU video (yang paling terlihat) yang jalan,
      berhenti saat digulir lewat, ketuk untuk jeda, tombol pengeras suara untuk bunyikan.
    Dipakai browser dan scripts/generate-seo.mjs (bagian tanpa DOM). */
@@ -8,11 +9,33 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ytId(u) { var m = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(u); return m ? m[1] : ''; }
+  // pemutar tertanam dari platform lain. auto=false: platform tidak mengizinkan putar otomatis.
+  function sematan(u) {
+    var m, yt = ytId(u);
+    if (yt) return { nama: 'YouTube', yt: yt, url: u, auto: true, poster: 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg', tegak: /\/shorts\//i.test(u),
+      embed: function (bisu) { return 'https://www.youtube-nocookie.com/embed/' + yt + '?autoplay=1&mute=' + (bisu ? 1 : 0) + '&loop=1&playlist=' + yt + '&playsinline=1&rel=0'; } };
+    function hasil(nama, auto, tegak, embed) { return { nama: nama, url: u, auto: auto, tegak: tegak, poster: '', embed: embed }; }
+    if ((m = /^https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)/i.exec(u)))
+      return hasil('Instagram', false, true, function () { return 'https://www.instagram.com/' + (m[1].toLowerCase() === 'reels' ? 'reel' : m[1].toLowerCase()) + '/' + m[2] + '/embed/'; });
+    if ((m = /^https?:\/\/(?:www\.|m\.)?tiktok\.com\/(?:@[\w.-]*\/video|player\/v1)\/(\d+)/i.exec(u)))
+      return hasil('TikTok', true, true, function (bisu) { return 'https://www.tiktok.com/player/v1/' + m[1] + '?autoplay=1&loop=1&rel=0&muted=' + (bisu ? 1 : 0); });
+    if (/^https?:\/\/(?:www\.|web\.|m\.)?facebook\.com\/(?:[^?#]+\/videos\/(?:[^\/?#]+\/)?\d+|reel\/\d+|watch\/?\?(?:[^#]*&)?v=\d+)/i.test(u))
+      return hasil('Facebook', true, /\/reel\//i.test(u), function (bisu) { return 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(u) + '&show_text=false&autoplay=true&mute=' + (bisu ? 1 : 0); });
+    if ((m = /^https?:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?(\d+)(?:\/(\w+))?/i.exec(u)))
+      return hasil('Vimeo', true, false, function (bisu) { return 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1&loop=1&playsinline=1&muted=' + (bisu ? 1 : 0) + (m[2] ? '&h=' + m[2] : ''); });
+    if ((m = /^https?:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/i.exec(u)))
+      return hasil('Google Drive', false, false, function () { return 'https://drive.google.com/file/d/' + m[1] + '/preview'; });
+    return null;
+  }
+  function bingkai(src, nama) {
+    var f = '<iframe src="' + esc(src) + '" title="Video ' + nama + '" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+    return f;
+  }
   // hasil null bila tautan bukan video yang didukung
   function info(u) {
     u = String(u || '').trim();
-    var yt = ytId(u);
-    if (yt) return { yt: yt, url: u, poster: 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg' };
+    var s = sematan(u);
+    if (s) return s;
     if (!/^https:\/\/[^\s"'<>]+$/i.test(u)) return null;
     if (u.indexOf('res.cloudinary.com/') > -1 && u.indexOf('/video/upload/') > -1) {
       var dasar = u.replace(/\.\w{2,5}$/, '');
@@ -28,15 +51,17 @@
     o = o || {};
     var poster = o.poster || v.poster, judul = o.judul || 'Video';
     var latar = poster ? '<img class="vd-bd" src="' + esc(poster) + '" alt="" aria-hidden="true" loading="lazy">' : '';
-    var isi = v.yt
-      ? (poster ? '<img class="vd-poster" src="' + esc(poster) + '" alt="' + esc(judul) + '" loading="lazy">' : '') +
-        '<button type="button" class="vd-play" aria-label="Putar video"><i class="fas fa-play"></i></button>'
-      : '<video src="' + esc(v.src) + '" data-asli="' + esc(v.url) + '"' + (poster ? ' poster="' + esc(poster) + '"' : '') + ' muted loop playsinline preload="none" aria-label="' + esc(judul) + '"></video>' +
-        '<button type="button" class="vd-play" aria-label="Putar video"><i class="fas fa-play"></i></button>' +
+    var kelas = o.bentuk ? ' ' + o.bentuk : '';
+    if (v.embed && !v.auto)   // diputar dengan ketukan di pemutar platformnya
+      return '<div class="vd-semat ' + (v.nama === 'Instagram' ? 'vd-ig' : 'vd-drive') + kelas + '">' + bingkai(v.embed(), v.nama) + '</div>';
+    var tombol = '<button type="button" class="vd-play" aria-label="Putar video"><i class="fas fa-play"></i></button>';
+    var isi = v.embed
+      ? (poster ? '<img class="vd-poster" src="' + esc(poster) + '" alt="' + esc(judul) + '" loading="lazy">' : '<span class="vd-nama">Video ' + v.nama + '</span>') + tombol
+      : '<video src="' + esc(v.src) + '" data-asli="' + esc(v.url) + '"' + (poster ? ' poster="' + esc(poster) + '"' : '') + ' muted loop playsinline preload="none" aria-label="' + esc(judul) + '"></video>' + tombol +
         '<button type="button" class="vd-suara" aria-label="Bunyikan suara"><i class="fas fa-volume-xmark"></i></button>' +
         '<button type="button" class="vd-penuh" aria-label="Layar penuh"><i class="fas fa-expand"></i></button>' +
         '<span class="vd-bar" aria-hidden="true"><i></i></span>';
-    return '<div class="vd' + (v.yt ? ' vd-yt' : '') + (o.bentuk ? ' ' + o.bentuk : '') + '"' + (v.yt ? ' data-yt="' + v.yt + '"' : '') + '>' + latar + isi + '</div>';
+    return '<div class="vd' + (v.embed && !v.tegak ? ' vd-lebar' : '') + kelas + '"' + (v.embed ? ' data-url="' + esc(v.url) + '"' : '') + '>' + latar + isi + '</div>';
   }
 
   // unggah ke Cloudinary dengan laporan persen
@@ -57,7 +82,7 @@
   }
   function cekFile(f) {
     if (!/^video\//.test(f.type)) return 'File harus berupa video (MP4 atau MOV).';
-    if (f.size > MAKS_MB * 1024 * 1024) return 'Ukuran video maksimal ' + MAKS_MB + ' MB. Kompres atau unggah ke YouTube lalu tempel tautannya.';
+    if (f.size > MAKS_MB * 1024 * 1024) return 'Ukuran video maksimal ' + MAKS_MB + ' MB. Kompres, atau unggah ke YouTube/Instagram/TikTok lalu tempel tautannya.';
     return '';
   }
 
@@ -81,12 +106,10 @@
   }
   function main(box) {
     box.classList.add('vd-jalan');
-    if (box.dataset.yt) {
+    if (box.dataset.url) {
       if (box.querySelector('iframe')) return;
-      var f = document.createElement('iframe'), id = box.dataset.yt;
-      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=' + (suara ? 0 : 1) + '&loop=1&playlist=' + id + '&playsinline=1&rel=0';
-      f.title = 'Video YouTube'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
-      box.appendChild(f); aturMusik(suara); return;
+      var e = sematan(box.dataset.url);
+      box.insertAdjacentHTML('beforeend', bingkai(e.embed(!suara), e.nama)); aturMusik(suara); return;
     }
     var v = box.querySelector('video'); v.muted = !suara; ikon(box); aturMusik(suara);
     var p = v.play();
